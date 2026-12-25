@@ -164,11 +164,28 @@ section .nav-item.small { text-decoration: underline; text-underline-offset: 3px
 .surface.dragging, .surface.dragging * { cursor: grabbing !important; }
 .surface.dragging .ev { pointer-events: none; }
 .grid { display: flex; flex-direction: column; height: 100%; }
-/* One row more than there are events, so that there is always a place to add one. */
-.grid:not(.month) { --top-row: calc(var(--lanes) * 23px + 27px); --frame: 2px solid color-mix(in oklch, var(--line), var(--ink) 35%); }
+/*
+ * The all-day row has as many lines as the fullest day (--lanes), five at most, and a free
+ * one to add an event. With a mouse the free line shows only while the pointer is in the row.
+ */
+@property --rest { syntax: '<length>'; inherits: true; initial-value: 27px; }
+@property --top-row { syntax: '<length>'; inherits: true; initial-value: 27px; }
+.grid:not(.month) {
+  --free: 1;
+  --grow: 0;
+  --rest: calc(clamp(1, var(--lanes) + var(--free), 5) * 23px + 4px);
+  --top-row: calc(clamp(1, var(--lanes) + var(--free) + var(--grow), 5) * 23px + 4px);
+  --frame: 2px solid color-mix(in oklch, var(--line), var(--ink) 35%);
+}
+@media (hover: hover) and (pointer: fine) {
+  .grid:not(.month) { --free: 0; }
+  .grid:not(.month):has(.top-row:hover) { --grow: 1; }
+}
 .grid-head { display: flex; border-bottom: 1px solid var(--line); }
 /* Reserve the same strip as the scrollbar below, so the columns line up. */
 .grid:not(.month) .grid-head { border-bottom: var(--frame); overflow: hidden; scrollbar-gutter: stable; scrollbar-width: thin; }
+/* The line under the pointer covers the hours instead of pushing them down. */
+.grid:not(.month) .grid-head { position: relative; z-index: 3; margin-bottom: calc(var(--rest) - var(--top-row)); background: var(--paper); }
 .gutter { position: relative; width: var(--gutter); flex: none; font-size: 12.5px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .gutter span { position: absolute; right: 9px; transform: translateY(-50%); }
 .week-no { color: var(--soft); font-variant-numeric: tabular-nums; }
@@ -177,7 +194,7 @@ section .nav-item.small { text-decoration: underline; text-underline-offset: 3px
 .viewport { position: relative; flex: 1; min-width: 0; overflow: hidden; }
 .track { position: relative; height: 100%; will-change: transform; }
 /* A page is one step of a swipe: a whole screen, or one of three days. */
-.page { position: absolute; top: 0; left: calc(var(--i) * 100% / var(--steps, 1)); width: calc(100% / var(--steps, 1)); height: 100%; }
+.page { position: absolute; top: 0; left: calc(var(--i) * 100% / var(--steps, 1)); width: calc(var(--wide, 1) * 100% / var(--steps, 1)); height: 100%; }
 /* The first page of the header is in flow and gives the header its height. */
 .grid-head .page:first-child { position: relative; }
 
@@ -185,11 +202,13 @@ section .nav-item.small { text-decoration: underline; text-underline-offset: 3px
 .day-name { padding: 7px 4px 5px 9px; text-align: left; color: var(--soft); white-space: nowrap; }
 .day-name b { color: var(--ink); font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .day-name.today, .day-name.today b { color: var(--margin-red); }
-.top-row { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); height: var(--top-row); border-top: var(--frame); }
-.top-cell { min-width: 0; padding: 1px 3px 0; overflow-y: auto; touch-action: pan-y; scrollbar-width: none; border-left: 1px solid var(--line); cursor: pointer; }
-/* The free place under the last event: pressing it adds one for the whole day. */
-.top-cell::after { content: ''; display: block; height: 20px; border-radius: 4px; }
-@media (hover: hover) { .top-cell:hover:not(:has(.ev:hover))::after { background: var(--hover); } }
+.top-row { height: var(--top-row); border-top: var(--frame); overflow-y: auto; touch-action: pan-y; scrollbar-width: none; }
+/* Events at the sides may need more lines; they are cut off, or there would be something to scroll to. */
+.top-days { --lane-h: 23px; --lane-top: 1px; position: relative; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); height: calc(var(--lines) * 23px + 2px); min-height: 100%; overflow: clip; }
+.top-cell { position: relative; border-left: 1px solid var(--line); cursor: pointer; }
+/* The first free place of the day: pressing it adds an event for the whole day. */
+.top-cell::after { content: ''; position: absolute; inset: calc(var(--lane-top) + var(--lane) * var(--lane-h)) 3px auto; height: 20px; border-radius: 4px; }
+@media (hover: hover) { .top-cell:hover::after { background: var(--hover); } }
 
 /* The rule about touch on .surface ends at a scroller, so it is repeated here: sideways is a swipe. */
 .grid-scroll { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
@@ -218,7 +237,18 @@ section .nav-item.small { text-decoration: underline; text-underline-offset: 3px
 @container (max-width: 76px) { .ev-block .ev-title { font-size: 11.5px; } }
 .ev-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; opacity: 0.85; flex-shrink: 100; min-height: 0; }
 .ev-edge { position: absolute; inset: auto 0 0; height: 9px; cursor: ns-resize; }
-.ev-line { width: 100%; align-items: center; gap: 5px; height: 20px; margin-bottom: 3px; padding: 0 6px; border-radius: 4px; font-size: 12.5px; white-space: nowrap; }
+/* A line across one or more days. The title keeps to the days on the screen. */
+.ev-line {
+  --pad: 6px; --from: 4px; --to: 3px;
+  position: absolute; align-items: center; gap: 5px; height: 20px; border-radius: 4px; font-size: 12.5px; white-space: nowrap;
+  top: calc(var(--lane-top) + var(--lane) * var(--lane-h));
+  left: calc(var(--col) * 100% / var(--cols) + var(--from));
+  width: calc(var(--span) * 100% / var(--cols) - var(--from) - var(--to));
+  padding: 0 calc(var(--tail) * 100% / var(--cols) + var(--pad)) 0 calc(var(--skip) * 100% / var(--cols) + var(--pad));
+}
+.ev-line[data-before] { --from: 0px; border-start-start-radius: 0; border-end-start-radius: 0; }
+.ev-line[data-after] { --to: 0px; border-start-end-radius: 0; border-end-end-radius: 0; }
+.ev-line[data-dim] { opacity: 0.6; }
 .ev-line .ev-title { overflow: hidden; text-overflow: ellipsis; }
 .ev-time { font-variant-numeric: tabular-nums; }
 .ev-deadline, .ev-exam { background: var(--solid); color: var(--on-solid); }
@@ -228,7 +258,6 @@ section .nav-item.small { text-decoration: underline; text-underline-offset: 3px
 /* A turned-down corner: this one has notes. */
 .ev-noted { clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 0 100%); }
 .ev-noted::after { content: ''; position: absolute; top: 0; right: 0; width: 11px; height: 11px; background: var(--solid); border-bottom-left-radius: 3px; }
-.ev-line.ev-noted { position: relative; }
 .ev-deadline.ev-noted::after, .ev-exam.ev-noted::after { background: var(--mark); }
 
 .ghost {
@@ -243,16 +272,18 @@ section .nav-item.small { text-decoration: underline; text-underline-offset: 3px
 .month-names { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); flex: 1; color: var(--soft); }
 .month-names span { padding: 6px 9px; }
 .month-body { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line); }
-.month-page { display: grid; grid-template: repeat(6, minmax(0, 1fr)) / repeat(7, minmax(0, 1fr)); }
-.month-cell { min-width: 0; min-height: 0; overflow: hidden; padding: 0 3px; border: solid var(--line); border-width: 0 1px 1px 0; }
-.month-cell .ev-line { height: 19px; margin-bottom: 2px; }
+.month-page { display: grid; grid-template-rows: repeat(6, minmax(0, 1fr)); }
+.month-week { --cols: 7; --lane-h: 21px; --lane-top: 26px; position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-height: 0; overflow: hidden; }
+.month-cell { position: relative; min-width: 0; min-height: 0; overflow: hidden; border: solid var(--line); border-width: 0 1px 1px 0; }
+.month .ev-line { --from: 3px; height: 19px; }
+.month .ev-line[data-before] { --from: 0px; }
 .month-date { display: flex; align-items: baseline; justify-content: flex-end; height: 26px; font-variant-numeric: tabular-nums; }
 .month-date .week-no { margin-right: auto; padding-left: 4px; font-size: 12px; }
 .month-date b { min-width: 26px; line-height: 26px; text-align: center; font-weight: 600; }
 .month-cell.outside { background: var(--desk); }
 .month-cell.outside > * { opacity: 0.6; }
 .month-cell.today .month-date b { color: #fff; background: #d4304a; border-radius: 4px; line-height: 22px; margin-top: 2px; }
-.more { width: 100%; text-align: left; font-size: 12px; color: var(--soft); padding-left: 6px; }
+.more { position: absolute; top: calc(var(--lane-top) + var(--lane) * var(--lane-h)); inset-inline: 3px; text-align: left; font-size: 12px; color: var(--soft); padding-left: 6px; }
 .more:hover { text-decoration: underline; }
 
 /* ---------- pages ---------- */
@@ -456,12 +487,13 @@ legend { padding: 0; margin-bottom: 7px; font-size: 13.5px; color: var(--soft); 
   .grid[data-view='week'] .ev-block { padding-inline: 3px; }
   .ev-block { padding: 2px 5px; font-size: 12.5px; }
   .month-names span { padding: 5px; text-align: center; }
-  .month-cell { padding: 0 1px; }
-  .month-cell .ev-line { padding: 0 3px; font-size: 11.5px; border-radius: 3px; }
-  .month-cell .ev-time { display: none; }
-  .month-cell .ev-title { text-overflow: clip; }
+  .month .ev-line { --pad: 3px; --from: 1px; --to: 1px; font-size: 11.5px; }
+  .month .ev-line[data-before] { --from: 0px; }
+  .month .ev-line[data-after] { --to: 0px; }
+  .month .ev-time { display: none; }
+  .month .ev-title { text-overflow: clip; }
   .month-date .week-no { padding-left: 2px; font-size: 11px; }
-  .more { padding-left: 3px; }
+  .more { inset-inline: 1px; padding-left: 3px; }
 
   .page-scroll { padding: 14px 16px 40px; }
   .crumbs { flex-wrap: nowrap; }
@@ -498,4 +530,5 @@ legend { padding: 0; margin-bottom: 7px; font-size: 13.5px; color: var(--soft); 
 @media (prefers-reduced-motion: no-preference) {
   .dialog[open] { animation: rise 0.14s ease-out; }
   @keyframes rise { from { opacity: 0; translate: 0 8px; } }
+  .grid:not(.month) { transition: --rest 0.14s ease-out, --top-row 0.14s ease-out; }
 }

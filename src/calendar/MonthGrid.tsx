@@ -1,6 +1,7 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CalEvent } from '../data/types'
 import { addDays, addMonths, fmtWeekday, isoWeek, startOfDay, startOfMonth, startOfWeek } from '../lib/dates'
+import { fitBars, layoutBars } from '../lib/layout'
 import { EventChip, isTopRow, type Lookup } from './EventChip'
 import { openDay } from './state'
 import { DaysGhost } from './TimeGrid'
@@ -63,20 +64,16 @@ interface PageProps {
 const MonthPage = memo(function MonthPage({ i, month, events, lookup, fits }: PageProps) {
   const start = startOfWeek(month)
   const today = startOfDay(Date.now())
-  const byDay = useMemo(() => {
+  const weeks = useMemo(() => {
     const end = addDays(start, 7 * ROWS)
-    const map = new Map<number, CalEvent[]>()
-    for (const e of events) {
-      if (e.start >= end || Math.max(e.end, e.start + 1) <= start) continue
-      let d = Math.max(startOfDay(e.start), start)
-      do {
-        map.set(d, [...(map.get(d) ?? []), e])
-        d = addDays(d, 1)
-      } while (d < e.end && d < end)
-    }
-    for (const list of map.values()) list.sort((a, b) => Number(isTopRow(b)) - Number(isTopRow(a)) || a.start - b.start)
-    return map
-  }, [events, start])
+    const here = events
+      .filter(e => e.start < end && Math.max(e.end, e.start + 1) > start)
+      .sort((a, b) => Number(isTopRow(b)) - Number(isTopRow(a)) || a.start - b.start)
+    return Array.from({ length: ROWS }, (_, w) => {
+      const first = addDays(start, 7 * w)
+      return { first, ...fitBars(layoutBars(here, first, 7), 7, fits) }
+    })
+  }, [events, start, fits])
 
   return (
     <div
@@ -89,23 +86,25 @@ const MonthPage = memo(function MonthPage({ i, month, events, lookup, fits }: Pa
       data-cols={7}
       data-rows={ROWS}
     >
-      {Array.from({ length: 7 * ROWS }, (_, n) => {
-        const d = addDays(start, n)
-        const list = byDay.get(d) ?? []
-        const shown = list.length > fits ? list.slice(0, Math.max(0, fits - 1)) : list
-        const cls = ['month-cell']
-        if (startOfMonth(d) !== month) cls.push('outside')
-        if (d === today) cls.push('today')
+      {weeks.map(({ first, shown, more }) => {
+        const dates = Array.from({ length: 7 }, (_, n) => addDays(first, n))
+        const outside = dates.map(d => startOfMonth(d) !== month)
         return (
-          <div key={d} className={cls.join(' ')}>
-            <div className="month-date">
-              {n % 7 === 0 && <span className="week-no" title="Week number">{isoWeek(d)}</span>}
-              <b>{new Date(d).getDate()}</b>
-            </div>
-            {shown.map(e => <EventChip key={e.id} event={e} lookup={lookup} showTime />)}
-            {list.length > shown.length && (
-              <button className="more" onClick={() => openDay(d)}>{list.length - shown.length} more</button>
-            )}
+          <div key={first} className="month-week">
+            {dates.map((d, n) => (
+              <div key={d} className={`month-cell${outside[n] ? ' outside' : ''}${d === today ? ' today' : ''}`}>
+                <div className="month-date">
+                  {n === 0 && <span className="week-no" title="Week number">{isoWeek(d)}</span>}
+                  <b>{new Date(d).getDate()}</b>
+                </div>
+                {more[n] > 0 && (
+                  <button className="more" style={{ '--lane': fits - 1 } as React.CSSProperties} onClick={() => openDay(d)}>{more[n]} more</button>
+                )}
+              </div>
+            ))}
+            {shown.map(({ item, ...b }) => (
+              <EventChip key={item.id} event={item} lookup={lookup} bar={{ ...b, dim: outside.slice(b.col, b.col + b.span).every(Boolean) }} showTime />
+            ))}
           </div>
         )
       })}
