@@ -33,3 +33,7 @@ npm run dev
 Then open http://localhost:5173. Everything except sync and reminders works right away.
 
 `npm test` runs the tests and `npm run build` makes the production build. [CLAUDE.md](CLAUDE.md) describes how the code fits together.
+
+## License
+
+[MIT](LICENSE)
