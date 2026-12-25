@@ -8,3 +8,6 @@ dev-dist/
 # personal calendars never go to Git
 *.ics
 !src/**/fixtures/*.ics
+# instructions for Claude Code, only on this computer
+CLAUDE.md
+.claude/
