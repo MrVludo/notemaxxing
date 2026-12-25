@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dev-dist/
+*.log
+.env*
+.dev.vars*
+.wrangler/
+# personal calendars never go to Git
+*.ics
+!src/**/fixtures/*.ics
