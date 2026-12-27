@@ -15,6 +15,7 @@ I study at Aalto University. I wanted a calendar with notes for myself and my fr
 - **Deadlines and exams** stand out from everything else.
 - **Undo** for everything in the calendar: Ctrl+Z, or a button on the phone.
 - **Reminders** on the phone and the computer, also when the app is closed.
+- **Light and dark**, like the device or as you choose in the settings.
 - **Works offline** and syncs between devices.
 - **Android app.** The same site in a small app, with reminders that the phone sets itself, so they come without the internet too, and a widget with the next classes and the nearest deadline.
 

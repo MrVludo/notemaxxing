@@ -3,8 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#edf1f6" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141d27" />
+    <meta name="theme-color" content="#edf1f6" />
+    <script>
+      // Here, so that a dark page does not flash white first. The choice is made in src/lib/theme.ts.
+      function showTheme() {
+        const chosen = localStorage.getItem('theme')
+        const dark = chosen ? chosen === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+        document.documentElement.toggleAttribute('data-dark', dark)
+        document.querySelector('meta[name=theme-color]').content = dark ? '#141d27' : '#edf1f6'
+        return dark
+      }
+      showTheme()
+    </script>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <title>Notemaxxing</title>

@@ -30,6 +30,7 @@ function save(next: string[]) {
 const isTab = (path: string) => /^\/(note|event)\/./.test(path)
 
 function visit(to: string, from?: string, sameTab?: boolean) {
+  if (to === '/settings') return // a step aside: the arrows lead to where one was before
   if (!isTab(to)) {
     places.note = to
     if (!to.startsWith('/course/')) places.course = to

@@ -11,14 +11,13 @@ import { CoursePage } from './pages/CoursePage'
 import { CoursesPage } from './pages/CoursesPage'
 import { EventPage } from './pages/EventPage'
 import { NotePage } from './pages/NotePage'
-import { AccountDialog } from './ui/Account'
+import { SettingsPage } from './pages/SettingsPage'
+import { SyncButton } from './ui/Account'
 import { CalendarDialog } from './ui/CalendarDialog'
 import { CalendarList } from './ui/CalendarList'
 import { CourseDialog } from './ui/CourseDialog'
-import { DataActions } from './ui/DataActions'
 import { step } from './ui/eventActions'
 import { PasswordDialog } from './ui/PasswordDialog'
-import { RemindersDialog } from './ui/RemindersDialog'
 import { EventDialog } from './ui/EventDialog'
 import { Icon } from './ui/Icon'
 import { dialog, ToastHost } from './ui/overlay'
@@ -57,12 +56,13 @@ export function App() {
             : section === 'event' ? <EventPage key={id} id={id} />
             : section === 'note' ? <NotePage key={id} id={id} />
             : section === 'courses' ? <CoursesPage />
+            : section === 'settings' ? <SettingsPage />
             : <Calendar />}
         </div>
       </main>
       <nav className="tabs" aria-label="Main">
         <Link to="/" aria-current={section === '' ? 'page' : undefined}><Icon name="calendar" /> Calendar</Link>
-        <Link to="/courses" aria-current={section === 'courses' || section === 'course' ? 'page' : undefined}><Icon name="book" /> Courses</Link>
+        <Link to="/courses" aria-current={['courses', 'course', 'settings'].includes(section) ? 'page' : undefined}><Icon name="book" /> Courses</Link>
         <TabsButton />
         <button onClick={openSearch}><Icon name="search" /> Search</button>
       </nav>
@@ -103,7 +103,8 @@ function Sidebar({ section, id }: { section: string; id?: string }) {
         {past.filter(c => all || c.id === active).map(course)}
       </div>
       <CalendarList />
-      <DataActions />
+      <SyncButton />
+      <Link to="/settings" className="nav-item" aria-current={section === 'settings' ? 'page' : undefined}><Icon name="settings" /> Settings</Link>
     </nav>
   )
 }
@@ -116,8 +117,6 @@ function DialogHost() {
   if (d.type === 'course') return <CourseDialog course={d.course} />
   if (d.type === 'calendar') return <CalendarDialog calendar={d.calendar} />
   if (d.type === 'tabs') return <TabsDialog />
-  if (d.type === 'account') return <AccountDialog />
   if (d.type === 'password') return <PasswordDialog />
-  if (d.type === 'reminders') return <RemindersDialog />
   return <Search />
 }

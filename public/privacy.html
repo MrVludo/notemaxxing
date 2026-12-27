@@ -3,23 +3,28 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fcfdff" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1a2531" />
+    <meta name="theme-color" content="#fcfdff" />
+    <script>
+      // The theme chosen in the app, or that of the device.
+      const chosen = localStorage.getItem('theme')
+      if (chosen ? chosen === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.toggleAttribute('data-dark', true)
+        document.querySelector('meta[name=theme-color]').content = '#1a2531'
+      }
+    </script>
     <meta name="description" content="What Notemaxxing stores, where, and who can see it" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <title>Your data – Notemaxxing</title>
     <style>
-      :root { color-scheme: light dark; font: 400 16px/1.6 system-ui, sans-serif; color: #1a2a47; background: #fcfdff; }
+      :root { font: 400 16px/1.6 system-ui, sans-serif; color: #1a2a47; background: #fcfdff; }
       body { max-width: 62ch; margin: 0 auto; padding: 28px 20px 64px; }
       h1 { margin: 20px 0 8px; font-size: 27px; line-height: 1.2; letter-spacing: -0.015em; }
       h2 { margin: 30px 0 4px; font-size: 17px; }
       p { margin: 0 0 10px; }
       a { color: inherit; text-underline-offset: 3px; }
       .soft { color: #55647f; }
-      @media (prefers-color-scheme: dark) {
-        :root { color: #e3ebf5; background: #1a2531; }
-        .soft { color: #9dadc2; }
-      }
+      :root[data-dark] { color-scheme: dark; color: #e3ebf5; background: #1a2531; }
+      [data-dark] .soft { color: #9dadc2; }
     </style>
   </head>
   <body>
@@ -43,7 +48,7 @@
     <p>Only the ones needed to sign you in. The one that keeps you signed in lasts a year, or until you sign out.</p>
 
     <h2>Taking it with you, or deleting it</h2>
-    <p>“Back up” in the browser saves everything as a file. Signing out removes your notes from the device; they stay in your account.</p>
+    <p>“Back up” in the settings, in a browser, saves everything as a file. Signing out removes your notes from the device; they stay in your account.</p>
     <p>To have your account deleted with everything in it, write to the address that Google shows for Notemaxxing when you sign in, or <a href="https://github.com/MrVludo/notemaxxing/issues">leave a message on GitHub</a>, where the code is open to read too.</p>
 
     <p class="soft">December 2026</p>

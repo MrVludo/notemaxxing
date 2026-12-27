@@ -64,7 +64,7 @@ export function EventMenu({ id, anchor }: { id: string; anchor: Anchor }) {
     act('Reminder changed', () => put('events', events.map(e => ({ ...e, remind: value }))))
     if (value?.length === 0 || deviceState.get() === 'on') return
     closeDialog() // or it would cover the toast
-    toast('Reminders are off on this device', { label: 'Set up', run: () => dialog.set({ type: 'reminders' }) })
+    toast('Reminders are off on this device', { label: 'Set up', run: () => navigate('/settings') })
   }
   const color = (events: CalEvent[], hue: CalEvent['hue']) => act('Colour changed', () => put('events', events.map(e => ({ ...e, hue }))))
   const leave = (run: () => void) => () => {

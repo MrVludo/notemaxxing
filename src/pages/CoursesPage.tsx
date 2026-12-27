@@ -6,8 +6,8 @@ import { createNote, notePath, noteTitle } from '../data/actions'
 import { useTable } from '../data/store'
 import { fmtMonthShort, fmtRelativeDay, fmtTime } from '../lib/dates'
 import { Link, navigate } from '../lib/router'
+import { SyncButton } from '../ui/Account'
 import { CalendarList } from '../ui/CalendarList'
-import { DataActions } from '../ui/DataActions'
 import { Icon } from '../ui/Icon'
 import { dialog } from '../ui/overlay'
 
@@ -38,6 +38,7 @@ export function CoursesPage() {
     <div className="page-scroll">
       <header className="section-head top">
         <h1>Courses</h1>
+        <div className="only-narrow to-settings"><Link to="/settings" className="icon-btn" aria-label="Settings"><Icon name="settings" /></Link></div>
         <button className="btn primary" onClick={() => dialog.set({ type: 'course' })}><Icon name="plus" /> New course</button>
       </header>
       {current.length + past.length === 0 && (
@@ -69,7 +70,7 @@ export function CoursesPage() {
           ))}
         </ul>
       </section>
-      <div className="only-narrow"><CalendarList /><DataActions /></div>
+      <div className="only-narrow"><CalendarList /><SyncButton /></div>
     </div>
   )
 }

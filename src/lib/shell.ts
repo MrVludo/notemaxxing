@@ -7,6 +7,8 @@ interface Shell {
     App: AppPlugin
     Browser: BrowserPlugin
     LocalNotifications: LocalNotificationsPlugin
+    /** Part of Capacitor itself. */
+    SystemBars?: { setStyle(options: { style: 'DARK' | 'LIGHT' }): Promise<void> }
     /** Of our own (WidgetPlugin.java), from version 1.1 on. */
     Widget?: { show(options: { items: string }): Promise<void> }
   }

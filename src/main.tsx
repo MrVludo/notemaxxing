@@ -8,6 +8,7 @@ import { preloadEditor } from './editor/NoteEditor'
 import './styles.css'
 import { navigate } from './lib/router'
 import { shell } from './lib/shell'
+import './lib/theme'
 import { toast } from './ui/overlay'
 
 const root = createRoot(document.getElementById('root')!)

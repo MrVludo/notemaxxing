@@ -13,9 +13,7 @@ export type DialogState =
   | { type: 'course'; course?: Course }
   | { type: 'calendar'; calendar?: Calendar }
   | { type: 'search' }
-  | { type: 'account' }
   | { type: 'password' }
-  | { type: 'reminders' }
   | { type: 'tabs' }
   | null
 
@@ -32,6 +30,7 @@ interface DialogProps {
 
 export function Dialog({ title, wide, anchor, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
+  const outside = useRef(false)
   useLayoutEffect(() => {
     const d = ref.current!
     if (!d.open) d.showModal()
@@ -49,7 +48,9 @@ export function Dialog({ title, wide, anchor, children }: DialogProps) {
       className={`dialog${wide ? ' wide' : ''}${anchor ? ' anchored' : ''}`}
       aria-label={title}
       onClose={closeDialog}
-      onPointerDown={e => e.target === ref.current && ref.current.close()}
+      // Closes on the click. Closing at the press would leave the rest of it, the click, to the page underneath.
+      onPointerDown={e => (outside.current = e.target === ref.current)}
+      onClick={e => outside.current && e.target === ref.current && ref.current.close()}
     >
       {/* The inner box covers the dialog, so only the backdrop hits the dialog itself. */}
       <div className="dialog-body">{children}</div>
