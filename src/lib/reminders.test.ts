@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { CalEvent } from '../data/types'
-import { DEFAULTS, describe as words, planReminders, remindAt } from './reminders'
+import { DEFAULTS, describe as words, planReminders, reminderText, remindAt } from './reminders'
 
 const at = (text: string) => new Date(text).getTime()
 const event = (id: string, start: string, more: Partial<CalEvent> = {}): CalEvent => ({
@@ -44,4 +44,13 @@ test('a day before means the same time on the clock, also when the clocks change
 test('describes the times', () => {
   expect(words([1440, 60], false)).toBe('1 day before and 1 hour before')
   expect(words([], false)).toBe('None')
+})
+
+test('a reminder says when it is, seen from the moment it comes', () => {
+  const now = at('2027-01-19T10:00')
+  expect(reminderText({ start: at('2027-01-19T10:15') }, now)).toBe('10:15 (in 15 min)')
+  expect(reminderText({ start: at('2027-01-20T10:00'), due: true }, now)).toBe('Due tomorrow, 10:00')
+  expect(reminderText({ start: at('2027-01-22T09:00') }, now)).toBe('Fri 22 Jan, 09:00')
+  expect(reminderText({ start: at('2027-01-20T00:00'), allDay: true }, at('2027-01-19T20:00'))).toBe('Tomorrow')
+  expect(reminderText({ start: at('2027-01-20T00:00'), allDay: true, due: true }, at('2027-01-19T20:00'))).toBe('Due tomorrow')
 })

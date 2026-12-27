@@ -1,0 +1,15 @@
+{
+  "appId": "cv.osmekhin.notemaxxing",
+  "appName": "Notemaxxing",
+  "webDir": "native",
+  "server": {
+    "url": "https://notemaxxing.osmekhin.cv",
+    "errorPath": "index.html"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_reminder",
+      "iconColor": "#1f3a6e"
+    }
+  }
+}

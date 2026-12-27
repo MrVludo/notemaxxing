@@ -5,8 +5,9 @@ const date = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric'
 function when({ start, allDay, due }) {
   const midnight = t => new Date(t).setHours(0, 0, 0, 0)
   const days = Math.round((midnight(start) - midnight(Date.now())) / 86_400_000)
-  const day = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : date.format(start)
-  if (allDay) return due ? `Due ${days === 0 || days === 1 ? day.toLowerCase() : day}` : day
+  const name = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : date.format(start)
+  const day = due && (days === 0 || days === 1) ? name.toLowerCase() : name
+  if (allDay) return due ? `Due ${day}` : day
   const minutes = Math.round((start - Date.now()) / 60_000)
   const time = days === 0 ? clock.format(start) : `${day}, ${clock.format(start)}`
   const left = minutes > 0 && minutes <= 90 ? ` (in ${minutes} min)` : ''

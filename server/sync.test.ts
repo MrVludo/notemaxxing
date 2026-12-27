@@ -92,10 +92,68 @@ test('Google sign-in lets in only the listed people, and only if it was started 
     return (await callback(new Request(url, { headers: { cookie } }), url, google, get as unknown as typeof fetch)).headers.get('location')
   }
   expect(await finish({ email: 'Friend@example.com' })).toBe('/?login=ok')
-  expect(await finish({ email: 'stranger@example.com' })).toBe('/?login=denied')
+  expect(await finish({ sub: 'other', email: 'stranger@example.com' })).toBe('/?login=denied')
   expect(await finish({ email: 'me@example.com', email_verified: false })).toBe('/?login=failed')
   expect(await finish({ email: 'me@example.com', aud: 'other app' })).toBe('/?login=failed')
   expect(await finish({ email: 'me@example.com' }, '')).toBe('/?login=failed')
+})
+
+test('a new account needs the password once', async () => {
+  const strict = { ...env, DEV_LOGIN: 'new@example.com', ALLOWED_EMAILS: 'me@example.com', SIGNUP_PASSWORD: 'open sesame\n' }
+  const start = () => worker.fetch(new Request('http://localhost/api/login'), strict)
+  const signup = (cookie: string, password: string) =>
+    worker.fetch(new Request('http://localhost/api/signup', { method: 'POST', body: password, headers: { cookie, 'sec-fetch-site': 'same-origin' } }), strict)
+
+  const first = await start()
+  expect(first.headers.get('location')).toBe('/?login=password')
+  expect(cookieOf(first, '__Host-session')).toBe('')
+  const waiting = cookieOf(first, '__Host-waiting')
+  expect((await signup('', 'open sesame')).status).toBe(410)
+  expect((await signup(waiting, 'wrong')).status).toBe(403)
+  const right = await signup(waiting, ' open sesame ')
+  expect(right.status).toBe(200)
+  expect((await device(cookieOf(right, '__Host-session')).pull(0)).seq).toBe(0)
+  expect((await signup(waiting, 'open sesame')).status).toBe(410) // works once
+  expect((await start()).headers.get('location')).toBe('/?login=ok')
+
+  // Guessing: signing in again does not give new tries.
+  strict.DEV_LOGIN = 'guess@example.com'
+  let cookie = cookieOf(await start(), '__Host-waiting')
+  for (let i = 0; i < 5; i++) expect((await signup(cookie, `guess ${i}`)).status).toBe(403)
+  cookie = cookieOf(await start(), '__Host-waiting')
+  expect((await signup(cookie, 'open sesame')).status).toBe(429)
+})
+
+test('the Android app gets its session with a code and its secret', async () => {
+  const secret = 'only the app knows this'
+  const challenge = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret))).toString('hex')
+  const local = { ...env, DEV_LOGIN: 'phone@example.com' }
+  const start = async (more = {}) => {
+    const res = await worker.fetch(new Request(`http://localhost/api/login?app=${challenge}`), { ...local, ...more })
+    expect(res.headers.getSetCookie()).toEqual([]) // the browser gets nothing
+    return new URL(res.headers.get('location')!)
+  }
+  const enter = (code: string | null, secret: string, more = {}) =>
+    worker.fetch(new Request('http://localhost/api/enter', { method: 'POST', body: JSON.stringify({ code, secret }), headers: { 'sec-fetch-site': 'same-origin' } }), { ...local, ...more })
+
+  const link = await start()
+  expect(link.href).toMatch(/^notemaxxing:\/\/login\?code=[0-9a-f]{64}$/)
+  const code = link.searchParams.get('code')
+  expect(await (await enter(code, 'a guess')).text()).toBe('failed')
+  const res = await enter(code, secret)
+  expect(await res.text()).toBe('ok')
+  expect((await device(cookieOf(res, '__Host-session')).pull(0)).seq).toBe(0)
+  expect(await (await enter(code, secret)).text()).toBe('failed') // works once
+
+  // A new account: the code from the link is no use without the secret, not even with the password.
+  const strict = { DEV_LOGIN: 'phone2@example.com', ALLOWED_EMAILS: '', SIGNUP_PASSWORD: 'pw' }
+  const raw = (await start(strict)).searchParams.get('code')
+  const signup = (cookie: string) =>
+    worker.fetch(new Request('http://localhost/api/signup', { method: 'POST', body: 'pw', headers: { cookie, 'sec-fetch-site': 'same-origin' } }), { ...local, ...strict })
+  expect((await signup(`__Host-waiting=${raw}`)).status).toBe(410)
+  const wait = await enter(raw, secret, strict)
+  expect(await wait.text()).toBe('password')
+  expect((await signup(cookieOf(wait, '__Host-waiting'))).status).toBe(200)
 })
 
 /* ---------- reminders ---------- */

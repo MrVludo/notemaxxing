@@ -13,6 +13,7 @@ export type DialogState =
   | { type: 'calendar'; calendar?: Calendar }
   | { type: 'search' }
   | { type: 'account' }
+  | { type: 'password' }
   | { type: 'reminders' }
   | { type: 'tabs' }
   | null

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { signOut, syncNow, syncState, type SyncState } from '../data/sync'
 import { fmtTime } from '../lib/dates'
+import { shell } from '../lib/shell'
 import { closeDialog, dialog, Dialog, toast } from './overlay'
 
 const LABELS: Record<SyncState, string> = {
@@ -14,8 +15,9 @@ const LABELS: Record<SyncState, string> = {
 }
 
 export const signIn = () => {
-  if (navigator.onLine) location.assign('/api/login')
-  else toast('Connect to the internet to sign in.')
+  if (!navigator.onLine) toast('Connect to the internet to sign in.')
+  else if (shell) void import('../data/phone').then(p => p.signIn())
+  else location.assign('/api/login')
 }
 
 export function AccountButton() {

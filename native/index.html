@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Notemaxxing</title>
+  <style>
+    :root { color-scheme: light dark; --bg: #edf1f6; --ink: #1d2a3a; --main: #2f5d9b; --on: #fff; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #141d27; --ink: #dfe7f0; --main: #b9d2f5; --on: #14202e; } }
+    body { margin: 0; min-height: 100dvh; display: grid; place-content: center; gap: 16px; padding: 24px; box-sizing: border-box; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; text-align: center; }
+    p { margin: 0; max-width: 34ch; }
+    button { justify-self: center; border: 0; border-radius: 8px; padding: 11px 20px; background: var(--main); color: var(--on); font: inherit; font-weight: 600; }
+  </style>
+  <!-- Shown only if the site can't be loaded and is not stored on the phone yet. -->
+  <p>Connect to the internet to open Notemaxxing for the first time. After that it works offline too.</p>
+  <button onclick="open_()">Try again</button>
+  <script>
+    const open_ = () => location.replace('https://notemaxxing.osmekhin.cv/')
+    addEventListener('online', open_)
+  </script>
+</html>

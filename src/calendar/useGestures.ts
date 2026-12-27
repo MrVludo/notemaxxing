@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { get } from '../data/store'
 import type { CalEvent } from '../data/types'
 import { addDays, atMinutes, daysBetween, HOUR, MIN } from '../lib/dates'
+import { glide, swipeSteps } from '../lib/swipe'
 
 /*
  * One recogniser for the whole calendar, mouse and touch.
@@ -12,11 +13,12 @@ import { addDays, atMinutes, daysBetween, HOUR, MIN } from '../lib/dates'
  *   data-zone="days"  a grid of whole days (month view, all-day row)
  * What is on the screen is measured on the element with data-current="time" or
  * "days", which has data-start (first day), data-cols and data-rows. A track
- * moves with a swipe; data-steps says how many steps fit across it. Events
- * carry data-ev, and data-edge="end" marks the resize handle.
+ * moves with a swipe; data-steps says how many days fit across it, 1 if it
+ * turns whole pages. Events carry data-ev, and data-edge="end" marks the resize handle.
  *
  * Mouse: drag moves at once. Touch: long press picks up, a quick horizontal
- * drag swipes pages, vertical drags are left to native scrolling.
+ * drag swipes, vertical drags are left to native scrolling. A swipe glides on
+ * by its speed, and a finger can catch the track while it still moves.
  */
 
 export type Zone = 'time' | 'days'
@@ -34,7 +36,12 @@ export interface GestureHandlers {
   drop(d: Drag): void
   tapEmpty(zone: Zone, time: number, touch: boolean): void
   locked(): void
-  flip(steps: number): void
+  /** A page on (1) or back (-1). */
+  turn(dir: number): void
+  /** By days. */
+  slide(n: number): void
+  /** A swipe is on its way over this many days. */
+  ahead(n: number): void
   zoom(factor: number, clientY: number): void
 }
 
@@ -56,7 +63,7 @@ export function useGestures(root: RefObject<HTMLElement | null>, handlers: Gestu
     let mode: 'idle' | 'pending' | 'swipe' | 'drag' = 'idle'
     let pointer = -1
     let touch = false
-    let x0 = 0, y0 = 0, x = 0, y = 0, t0 = 0
+    let x0 = 0, y0 = 0, x = 0, y = 0
     let zone: Zone = 'time'
     let hit: { event?: CalEvent; edge: boolean } = { edge: false }
     let drag: Drag | null = null
@@ -69,6 +76,9 @@ export function useGestures(root: RefObject<HTMLElement | null>, handlers: Gestu
     let frame = 0
     let pinch = 0
     let edgeSince = 0
+    let offset = 0 // where the track is, in pixels
+    let caught = 0 // where it was when the finger came down
+    let trail: { t: number; x: number }[] = []
 
     const zoneEl = () => el.querySelector<HTMLElement>(`[data-current="${zone}"]`)
 
@@ -163,32 +173,58 @@ export function useGestures(root: RefObject<HTMLElement | null>, handlers: Gestu
       else if (!edgeSince) edgeSince = now
       else if (now - edgeSince > 650) {
         edgeSince = now
-        flushSync(() => h.current.flip(dir))
+        flushSync(() => h.current.turn(dir))
         updateDrag()
       }
     }
 
     const tracks = () => el.querySelectorAll<HTMLElement>('.track')
-    const place = (dx: number, ms = 0) =>
+    const place = (dx: number, ms = 0, curve = '') => {
+      offset = dx
       tracks().forEach(t => {
-        t.style.transition = ms ? `transform ${ms}ms cubic-bezier(.2,.8,.3,1)` : ''
+        t.style.transition = ms ? `transform ${ms}ms ${curve}` : ''
         t.style.transform = dx ? `translate3d(${dx}px,0,0)` : ''
       })
+    }
 
     const steps = () => Number(tracks()[0]?.dataset.steps ?? 1)
     const stepWidth = () => (tracks()[0]?.clientWidth || 1) / steps()
 
-    function endSwipe(n: number) {
-      const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220
-      place(-n * stepWidth(), ms)
+    const shown = () => el.querySelector<HTMLElement>('[data-current]')?.dataset.start
+
+    /** Takes the days that went by as passed. New days and the moved track land in the same frame. */
+    function pass(n: number) {
+      if (n) flushSync(() => h.current.slide(n))
+      place(offset + n * stepWidth())
+    }
+
+    function endSwipe(n: number, v = 0) {
+      const from = shown()
+      const to = -n * stepWidth()
+      const { ms, curve } = glide(Math.abs(to - offset), v)
+      const wait = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms
+      place(to, wait, curve)
+      if (Math.abs(n) > steps()) h.current.ahead(n)
+      clearTimeout(settleTimer)
       settle = () => {
         clearTimeout(settleTimer)
         settle = null
-        // New pages and the reset transform land in the same frame.
-        if (n) flushSync(() => h.current.flip(n))
+        // Today or an arrow key may have led somewhere else meanwhile.
+        if (shown() === from) pass(n)
+        else h.current.ahead(0)
         place(0)
       }
-      settleTimer = window.setTimeout(settle, ms)
+      settleTimer = window.setTimeout(settle, wait)
+    }
+
+    /** Stops the track where it is now. */
+    function hold() {
+      clearTimeout(settleTimer)
+      settle = null
+      const [track] = tracks()
+      if (!track) return
+      offset = new DOMMatrix(getComputedStyle(track).transform).m41
+      pass(Math.round(-offset / stepWidth()))
     }
 
     function reset() {
@@ -203,9 +239,15 @@ export function useGestures(root: RefObject<HTMLElement | null>, handlers: Gestu
 
     function down(e: PointerEvent) {
       if (mode !== 'idle' || pinch || (e.pointerType === 'mouse' && e.button)) return
-      settle?.()
-      suppressClick = false
       const target = e.target as HTMLElement
+      const caughtMoving = (settle || offset) && e.pointerType !== 'mouse' && target.closest('.track')
+      if (caughtMoving) hold()
+      else if (settle) settle()
+      else if (offset) {
+        hold()
+        place(0)
+      }
+      suppressClick = false
       const z = target.closest<HTMLElement>('[data-zone]')
       const ev = target.closest<HTMLElement>('[data-ev]')
       const control = !ev && target.closest('button, a, select')
@@ -214,7 +256,13 @@ export function useGestures(root: RefObject<HTMLElement | null>, handlers: Gestu
       pointer = e.pointerId
       x = x0 = e.clientX
       y = y0 = e.clientY
-      t0 = e.timeStamp
+      caught = offset
+      trail = [{ t: e.timeStamp, x }]
+      if (caughtMoving) {
+        suppressClick = true
+        mode = 'swipe'
+        return
+      }
       mode = 'pending'
       zone = (z?.dataset.zone as Zone) ?? 'days'
       hit = { event: ev ? get('events', ev.dataset.ev) : undefined, edge: !!target.closest('[data-edge]') }
@@ -225,6 +273,7 @@ export function useGestures(root: RefObject<HTMLElement | null>, handlers: Gestu
       if (e.pointerId !== pointer) return
       x = e.clientX
       y = e.clientY
+      trail.push({ t: e.timeStamp, x })
       const dx = x - x0
       const dy = y - y0
       if (mode === 'pending') {
@@ -239,7 +288,7 @@ export function useGestures(root: RefObject<HTMLElement | null>, handlers: Gestu
           if (mode === 'idle') pointer = -1
         }
       }
-      if (mode === 'swipe') place(dx)
+      if (mode === 'swipe') place(caught + dx)
       if (mode === 'drag') {
         moved ||= Math.hypot(dx, dy) > 6
         if (moved) updateDrag()
@@ -250,12 +299,10 @@ export function useGestures(root: RefObject<HTMLElement | null>, handlers: Gestu
       if (e.pointerId !== pointer) return
       if (mode === 'swipe') {
         // Not the last move: browsers guess ahead of the finger there.
-        const dx = e.clientX - x0
-        const far = Math.abs(dx) / stepWidth()
-        const flick = Math.abs(dx) > 24 && Math.abs(dx) / Math.max(1, e.timeStamp - t0) > 0.35
-        // The first step is easy to turn, more of them take a longer way.
-        const n = clamp(Math.round(far), flick || far > 0.35 ? 1 : 0, steps())
-        endSwipe(dx < 0 ? n : -n)
+        place(caught + e.clientX - x0)
+        const recent = trail.find(p => e.timeStamp - p.t < 100)
+        const v = recent ? (e.clientX - recent.x) / Math.max(16, e.timeStamp - recent.t) : 0
+        endSwipe(swipeSteps(offset, v, stepWidth(), steps()), v)
       } else if (mode === 'drag' && drag) {
         const { event } = drag
         const changed = !event || drag.start !== event.start || drag.end !== event.end
@@ -269,7 +316,7 @@ export function useGestures(root: RefObject<HTMLElement | null>, handlers: Gestu
 
     function cancel(e: PointerEvent) {
       if (e.pointerId !== pointer) return
-      if (mode === 'swipe') endSwipe(0)
+      if (mode === 'swipe') endSwipe(Math.round(-offset / stepWidth()))
       reset()
     }
 
@@ -302,17 +349,32 @@ export function useGestures(root: RefObject<HTMLElement | null>, handlers: Gestu
     let wheelX = 0
     let wheelAt = 0
     let wheelLock = 0
+
+    /** A touchpad moves the track itself; when it stops, so does the track, at the nearest day. */
+    function pan(d: number) {
+      if (settle) hold()
+      place(offset - d)
+      const w = stepWidth()
+      if (Math.abs(offset) > (steps() - 1) * w) pass(Math.trunc(-offset / w))
+      clearTimeout(settleTimer)
+      settleTimer = window.setTimeout(() => endSwipe(swipeSteps(offset, 0, w, steps())), 120)
+    }
+
     function wheel(e: WheelEvent) {
       if (e.ctrlKey) {
         e.preventDefault()
         h.current.zoom(Math.exp(-e.deltaY / 400), e.clientY)
       } else if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
         e.preventDefault()
+        if (steps() > 1) {
+          if (mode === 'idle') pan(e.deltaX * (e.deltaMode ? 16 : 1))
+          return
+        }
         if (e.timeStamp < wheelLock) return
         wheelX = e.timeStamp - wheelAt > 200 ? e.deltaX : wheelX + e.deltaX
         wheelAt = e.timeStamp
         if (Math.abs(wheelX) < 80) return
-        h.current.flip(Math.sign(wheelX))
+        h.current.turn(Math.sign(wheelX))
         wheelX = 0
         wheelLock = e.timeStamp + 450
       }

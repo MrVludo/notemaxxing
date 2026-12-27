@@ -1,5 +1,5 @@
 import type { CalEvent, Kind } from '../data/types'
-import { addDays, atMinutes, MIN } from './dates'
+import { addDays, atMinutes, daysBetween, MIN } from './dates'
 
 /*
  * When to remind of what. A reminder is a number of minutes before the start of an event.
@@ -58,6 +58,20 @@ export interface Reminder {
   place: string
   allDay?: true
   due?: true
+}
+
+const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
+const date = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+
+/** When it is, seen from the moment of the reminder. The service worker has its own copy in public/push.js. */
+export function reminderText({ start, allDay, due }: Pick<Reminder, 'start' | 'allDay' | 'due'>, now: number) {
+  const days = daysBetween(now, start)
+  const name = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : date.format(start)
+  const day = due && (days === 0 || days === 1) ? name.toLowerCase() : name
+  if (allDay) return due ? `Due ${day}` : day
+  const minutes = Math.round((start - now) / MIN)
+  const time = days === 0 ? clock.format(start) : `${day}, ${clock.format(start)}`
+  return `${due ? 'Due ' : ''}${time}${minutes > 0 && minutes <= 90 ? ` (in ${minutes} min)` : ''}`
 }
 
 /** Everything to be sent between two moments, in order. */

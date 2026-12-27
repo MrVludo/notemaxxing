@@ -1,12 +1,15 @@
 import { addDays, startOfDay } from '../lib/dates'
 import { DEFAULTS, planReminders, type Defaults } from '../lib/reminders'
+import { shell } from '../lib/shell'
 import { createValue } from '../lib/value'
 import { list } from './store'
 
 /*
  * This device works out when to remind and gives the list to the server, which sends the
- * notifications. That way they arrive with the app closed.
+ * notifications. That way they arrive with the app closed. In the Android app the phone does
+ * it by itself, see phone.ts.
  */
+const phone = () => import('./phone')
 
 const DAYS_AHEAD = 60
 
@@ -23,6 +26,7 @@ export const reminderSettings = createValue<Settings>({ ...DEFAULTS, updatedAt: 
 function store(next: Settings) {
   localStorage.setItem(SETTINGS, JSON.stringify(next))
   reminderSettings.set(next)
+  if (shell) void phone().then(p => p.refresh())
 }
 export const setDefaults = (change: Partial<Defaults>) => store({ ...reminderSettings.get(), ...change, updatedAt: Date.now() })
 
@@ -31,12 +35,16 @@ export function takeSettings(theirs: Settings | null | undefined) {
   if (theirs && theirs.updatedAt > reminderSettings.get().updatedAt) store({ ...DEFAULTS, ...theirs })
 }
 
-/** Called when everything is synced. Sends nothing if the list is the same as the last time. */
-export async function sendReminders(call: (path: string, init: RequestInit) => Promise<Response>, account: { id: string; seq: number }) {
+/** The reminders from today on. */
+export function upcoming() {
   const today = startOfDay(Date.now())
   const hidden = new Set(list('calendars').filter(c => c.hidden).map(c => c.id))
-  const settings = reminderSettings.get()
-  const body = JSON.stringify({ settings, items: planReminders(list('events'), hidden, settings, today, addDays(today, DAYS_AHEAD)) })
+  return planReminders(list('events'), hidden, reminderSettings.get(), today, addDays(today, DAYS_AHEAD))
+}
+
+/** Called when everything is synced. Sends nothing if the list is the same as the last time. */
+export async function sendReminders(call: (path: string, init: RequestInit) => Promise<Response>, account: { id: string; seq: number }) {
+  const body = JSON.stringify({ settings: reminderSettings.get(), items: upcoming() })
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(account.id + body)))
   const mark = btoa(String.fromCharCode(...digest))
   if (localStorage.getItem(SENT) === mark) return
@@ -59,6 +67,7 @@ const post = async (path: string, method: string, body?: string) => {
 
 /** Also tells the server again, in case the browser got a new address or the user signed in anew. */
 export async function checkDevice(signedIn: boolean) {
+  if (shell) return (await phone()).refresh()
   const r = await registration()
   if (!r) return deviceState.set('unsupported')
   const s = Notification.permission === 'granted' ? await r.pushManager.getSubscription() : null
@@ -68,6 +77,7 @@ export async function checkDevice(signedIn: boolean) {
 
 /** Must be called from a press of a button, or the browser does not ask. */
 export async function turnOn() {
+  if (shell) return (await phone()).turnOn()
   if ((await Notification.requestPermission()) !== 'granted') return checkDevice(true)
   const r = (await registration())!
   const key = await (await post('/api/devices/key', 'GET')).text()
@@ -77,6 +87,7 @@ export async function turnOn() {
 }
 
 export async function turnOff() {
+  if (shell) return (await phone()).turnOff()
   const s = await (await registration())?.pushManager.getSubscription()
   if (s) {
     await post('/api/devices', 'DELETE', s.endpoint).catch(console.error) // the push service will tell the server anyway
@@ -85,7 +96,7 @@ export async function turnOff() {
   await checkDevice(false)
 }
 
-export const sendTest = () => post('/api/reminders/test', 'POST')
+export const sendTest = async () => (shell ? (await phone()).sendTest() : post('/api/reminders/test', 'POST'))
 
 /** When signing out. The server forgets the device together with the session. */
 export async function forgetReminders() {

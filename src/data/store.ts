@@ -63,14 +63,15 @@ function remember<K extends TableName>(table: K, rows: Tables[K][]) {
   if (table === 'courses') lists.courses.sort((a, b) => a.name.localeCompare(b.name))
 }
 
-function subscribe(f: () => void) {
+/** Called after every change, also those from other tabs and devices. */
+export function onChange(f: () => void) {
   listeners.add(f)
   return () => void listeners.delete(f)
 }
 
 /** Live rows of a table. The array is stable until something in the table changes. */
 export function useTable<K extends TableName>(table: K): Tables[K][] {
-  return useSyncExternalStore(subscribe, () => lists[table])
+  return useSyncExternalStore(onChange, () => lists[table])
 }
 
 export const list = <K extends TableName>(table: K): Tables[K][] => lists[table]

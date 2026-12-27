@@ -7,6 +7,7 @@ import { startSync } from './data/sync'
 import { preloadEditor } from './editor/NoteEditor'
 import './styles.css'
 import { navigate } from './lib/router'
+import { shell } from './lib/shell'
 import { toast } from './ui/overlay'
 
 const root = createRoot(document.getElementById('root')!)
@@ -18,6 +19,7 @@ openStore(e => {
   () => {
     root.render(<App />)
     preloadEditor()
+    if (shell) void import('./data/phone').then(p => p.startPhone())
     // Other devices may already have updated the calendars.
     void startSync().then(keepFresh)
     // Ask the browser not to clear the data when the device runs low on space.

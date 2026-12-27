@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- public/icon.svg; the 512 units of the icon are the visible 72 of 108dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="768" android:viewportHeight="768">
+    <group android:translateX="128" android:translateY="128">
+        <path android:fillColor="#fcfdff" android:pathData="M136,112h190l58,58v230H136z" />
+        <path android:strokeColor="#c9d6e5" android:strokeWidth="5"
+            android:pathData="M136,170h190M136,228h248M136,286h248M136,344h248M194,112v288M252,112v288M310,112v288" />
+        <path android:fillColor="#8fb0e6" android:pathData="M326,112l58,58h-58z" />
+        <path android:fillColor="#ffd257" android:pathData="M194,228h116v116H194z" />
+        <path android:strokeColor="#d4304a" android:strokeWidth="9" android:pathData="M165,112v288" />
+    </group>
+</vector>

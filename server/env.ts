@@ -12,8 +12,10 @@ export interface Env {
   DB: { prepare(sql: string): Statement; batch<T>(statements: Statement[]): Promise<{ results: T[] }[]> }
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
-  /** Who may sign in, separated by commas. Nobody else gets an account. */
+  /** Who may sign in without the password, separated by commas. */
   ALLOWED_EMAILS?: string
+  /** Lets anyone who knows it make an account. Without it, only ALLOWED_EMAILS may. */
+  SIGNUP_PASSWORD?: string
   /** Only on this computer: signs in as this address without Google. */
   DEV_LOGIN?: string
 }

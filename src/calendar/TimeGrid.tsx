@@ -1,9 +1,9 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CalEvent } from '../data/types'
-import { addDays, atMinutes, fmtTime, fmtWeekday, isoWeek, minutesOf, startOfDay } from '../lib/dates'
+import { addDays, atMinutes, daysBetween, fmtTime, fmtWeekday, isoWeek, minutesOf, startOfDay } from '../lib/dates'
 import { covers, layoutBars, layoutDay } from '../lib/layout'
 import { EventChip, isTopRow, type Lookup } from './EventChip'
-import { COLUMNS, pageStart, scroll, shiftPage, showHour, STEP, type View } from './state'
+import { COLUMNS, scroll, showHour, type View } from './state'
 import type { Drag } from './useGestures'
 
 const HOURS = Array.from({ length: 23 }, (_, i) => i + 1)
@@ -11,23 +11,24 @@ const daysFrom = (start: number, n: number) => Array.from({ length: n }, (_, i) 
 
 interface Props {
   view: Exclude<View, 'month'>
-  anchor: number
+  start: number
+  /** How many days further on a swipe will stop; what is on the way there must be ready. */
+  ahead: number
   events: CalEvent[]
   lookup: Lookup
   ghost: Drag | null
 }
 
-export function TimeGrid({ view, anchor, events, lookup, ghost }: Props) {
+/*
+ * Days lie side by side on a track, a screenful of them waiting on each side. Every day keeps its place
+ * on the track (--i) and only the track moves over to the first one on the screen (--at), so a day that
+ * stays in view is not rendered again. The places start over once a year to keep the numbers small.
+ */
+export function TimeGrid({ view, start, ahead, events, lookup, ghost }: Props) {
   const cols = COLUMNS[view]
-  const start = pageStart(view, anchor)
-  // A page is as wide as one step. There is a screenful of them on each side, for a long swipe.
-  const step = STEP[view]
-  const steps = cols / step
-  const pages = Array.from({ length: steps * 3 }, (_, n) => ({ i: n - steps, start: shiftPage(view, start, n - steps) }))
-  // An event across days is one bar, so the header of three days is a single page with all of them.
-  const heads = steps === 1
-    ? pages.map(p => ({ ...p, key: p.start, days: step, wide: 1, first: 0 }))
-    : [{ ...pages[0], key: 0, days: step * pages.length, wide: pages.length, first: cols }]
+  const at = daysBetween(0, start) % 364
+  const from = Math.min(-cols, ahead)
+  const to = Math.max(2 * cols, ahead + cols)
   const zone = { 'data-start': start, 'data-cols': cols, 'data-rows': 1 }
   const today = useToday()
   const scroller = useRef<HTMLDivElement>(null)
@@ -43,17 +44,15 @@ export function TimeGrid({ view, anchor, events, lookup, ghost }: Props) {
   const lanes = useMemo(() => Math.max(0, ...layoutBars(top, start, cols).map(b => b.lane + 1)), [top, start, cols])
 
   return (
-    <div className="grid" data-view={view} style={{ '--steps': steps, '--lanes': lanes } as React.CSSProperties}>
+    <div className="grid" data-view={view} style={{ '--steps': cols, '--at': at, '--lanes': lanes } as React.CSSProperties}>
       <div className="grid-head">
         <div className="gutter">
-          <div className="week-no" title="Week number">{isoWeek(view === '3days' ? anchor : start)}</div>
+          <div className="week-no" title="Week number">{isoWeek(addDays(start, cols >> 1))}</div>
           <div className="all-day">all day</div>
         </div>
         <div className="viewport" data-current="days" {...zone}>
-          <div className="track" data-steps={steps}>
-            {heads.map(({ key, ...p }) => (
-              <HeadPage key={key} {...p} count={cols} hidden={steps === 1 && p.i !== 0} showTime={cols < 7} events={top} lookup={lookup} today={today} />
-            ))}
+          <div className="track" data-steps={cols}>
+            <Head i={at + from} start={addDays(start, from)} days={to - from} first={-from} count={cols} events={top} lookup={lookup} today={today} />
           </div>
           {ghost?.zone === 'days' && <DaysGhost ghost={ghost} start={start} cols={cols} rows={1} />}
         </div>
@@ -66,9 +65,9 @@ export function TimeGrid({ view, anchor, events, lookup, ghost }: Props) {
             ))}
           </div>
           <div className="viewport" data-current="time" {...zone}>
-            <div className="track" data-steps={steps}>
-              {pages.map(p => (
-                <BodyPage key={p.start} {...p} hidden={p.i < 0 || p.i >= steps} days={step} events={events} lookup={lookup} today={today} />
+            <div className="track" data-steps={cols}>
+              {daysFrom(addDays(start, from), to - from).map((d, n) => (
+                <DayColumn key={d} i={at + from + n} day={d} hidden={n < -from || n >= cols - from} events={events} lookup={lookup} today={today} />
               ))}
             </div>
             {ghost?.zone === 'time' && <TimeGhost ghost={ghost} start={start} cols={cols} />}
@@ -79,26 +78,20 @@ export function TimeGrid({ view, anchor, events, lookup, ghost }: Props) {
   )
 }
 
-interface PageProps {
+interface HeadProps {
   i: number
   start: number
   days: number
-  hidden: boolean
+  /** Which of its days are on the screen. */
+  first: number
+  count: number
   events: CalEvent[]
   lookup: Lookup
   today: number
 }
 
-interface HeadProps extends PageProps {
-  /** Which of its days are on the screen, when it is the current page. */
-  first: number
-  count: number
-  /** Its width in steps. */
-  wide: number
-  showTime: boolean
-}
-
-const HeadPage = memo(function HeadPage({ i, start, days, wide, first, count, hidden, showTime, events, lookup, today }: HeadProps) {
+/** One page for all days, because an event across them is one bar. */
+const Head = memo(function Head({ i, start, days, first, count, events, lookup, today }: HeadProps) {
   const dates = daysFrom(start, days)
   const bars = useMemo(() => layoutBars(events, start, days, first, count), [events, start, days, first, count])
   const last = first + count
@@ -111,7 +104,7 @@ const HeadPage = memo(function HeadPage({ i, start, days, wide, first, count, hi
     return n
   }
   return (
-    <div className="page" style={{ '--i': i, '--wide': wide, '--cols': days } as React.CSSProperties} inert={hidden}>
+    <div className="page" style={{ '--i': i, '--wide': days, '--cols': days } as React.CSSProperties}>
       <div className="day-names">
         {dates.map(d => (
           <div key={d} className={d === today ? 'day-name today' : 'day-name'}>
@@ -126,7 +119,7 @@ const HeadPage = memo(function HeadPage({ i, start, days, wide, first, count, hi
             const away = !covers(b, first, last)
             const skip = away ? 0 : Math.max(0, first - b.col)
             const tail = away ? 0 : Math.max(0, b.col + b.span - last)
-            return <EventChip key={item.id} event={item} lookup={lookup} bar={{ ...b, skip, tail }} inert={away} showTime={showTime} />
+            return <EventChip key={item.id} event={item} lookup={lookup} bar={{ ...b, skip, tail }} inert={away} showTime={count < 7} />
           })}
         </div>
       </div>
@@ -134,31 +127,33 @@ const HeadPage = memo(function HeadPage({ i, start, days, wide, first, count, hi
   )
 })
 
-const BodyPage = memo(function BodyPage({ i, start, days, hidden, events, lookup, today }: PageProps) {
-  const timed = useMemo(() => {
-    const end = addDays(start, days)
-    return events.filter(e => !isTopRow(e) && e.start < end && e.end > start)
-  }, [events, start, days])
+interface DayProps {
+  i: number
+  day: number
+  hidden: boolean
+  events: CalEvent[]
+  lookup: Lookup
+  today: number
+}
+
+const DayColumn = memo(function DayColumn({ i, day, hidden, events, lookup, today }: DayProps) {
+  const placed = useMemo(() => layoutDay(events.filter(e => !isTopRow(e)), day), [events, day])
   return (
-    <div className="page body-page" style={{ '--i': i, '--cols': days } as React.CSSProperties} inert={hidden} data-zone="time">
-      {daysFrom(start, days).map(d => (
-        <div key={d} className={d === today ? 'day-col today' : 'day-col'}>
-          {layoutDay(timed, d).map(p => (
-            <EventChip
-              key={p.item.id}
-              event={p.item}
-              lookup={lookup}
-              block={{
-                top: `calc(var(--hour) * ${p.top} + 1px)`,
-                height: `calc(var(--hour) * ${p.height} - 2px)`,
-                left: `${(p.col / p.cols) * 100}%`,
-                width: `calc(${100 / p.cols}% - 3px)`,
-              }}
-            />
-          ))}
-          {d === today && <NowLine />}
-        </div>
+    <div className={day === today ? 'page day-col today' : 'page day-col'} style={{ '--i': i } as React.CSSProperties} inert={hidden} data-zone="time">
+      {placed.map(p => (
+        <EventChip
+          key={p.item.id}
+          event={p.item}
+          lookup={lookup}
+          block={{
+            top: `calc(var(--hour) * ${p.top} + 1px)`,
+            height: `calc(var(--hour) * ${p.height} - 2px)`,
+            left: `${(p.col / p.cols) * 100}%`,
+            width: `calc(${100 / p.cols}% - 3px)`,
+          }}
+        />
       ))}
+      {day === today && <NowLine />}
     </div>
   )
 })

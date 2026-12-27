@@ -11,6 +11,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "db": "wrangler d1 migrations apply notemaxxing --local",
+    "apk": "cap sync android && cd android && gradlew assembleRelease",
     "deploy": "npm run build && wrangler d1 migrations apply notemaxxing --remote && wrangler deploy"
   },
   "dependencies": {
@@ -32,6 +33,12 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/app": "^8.1.3",
+    "@capacitor/browser": "^8.0.6",
+    "@capacitor/cli": "^8.7.2",
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/local-notifications": "^8.3.2",
     "@cloudflare/vite-plugin": "1.72.1",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",

@@ -192,8 +192,8 @@ section .nav-item.small { text-decoration: underline; text-underline-offset: 3px
 .gutter .week-no { padding: 9px 9px 0 0; text-align: right; }
 .all-day { position: absolute; right: 0; bottom: 0; display: grid; align-content: center; width: 100%; height: var(--top-row); padding-right: 6px; border-top: var(--frame); font-size: 11.5px; line-height: 1.05; text-align: right; }
 .viewport { position: relative; flex: 1; min-width: 0; overflow: hidden; }
-.track { position: relative; height: 100%; will-change: transform; }
-/* A page is one step of a swipe: a whole screen, or one of three days. */
+.track { position: relative; left: calc(var(--at, 0) * -100% / var(--steps, 1)); height: 100%; will-change: transform; }
+/* A page is a day, a month, or the header of all days. */
 .page { position: absolute; top: 0; left: calc(var(--i) * 100% / var(--steps, 1)); width: calc(var(--wide, 1) * 100% / var(--steps, 1)); height: 100%; }
 /* The first page of the header is in flow and gives the header its height. */
 .grid-head .page:first-child { position: relative; }
@@ -213,9 +213,8 @@ section .nav-item.small { text-decoration: underline; text-underline-offset: 3px
 /* The rule about touch on .surface ends at a scroller, so it is repeated here: sideways is a swipe. */
 .grid-scroll { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .grid-body { display: flex; height: calc(var(--hour) * 24); }
-.body-page { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
 .day-col {
-  position: relative; min-width: 0; border-left: 1px solid var(--line);
+  border-left: 1px solid var(--line);
   background: linear-gradient(to bottom, var(--line) 1px, transparent 1px) 0 0 / 100% var(--hour);
 }
 /* Strips of paper over a solid line make it dashed. */

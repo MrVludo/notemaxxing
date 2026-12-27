@@ -16,5 +16,5 @@
     { "binding": "DB", "database_name": "notemaxxing", "database_id": "dd58bcbf-ea1d-4650-97a8-e4fdcba8053f", "migrations_dir": "server/migrations" }
   ],
   // Secrets are set with "npx wrangler secret put <name>" and never written here:
-  // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ALLOWED_EMAILS
+  // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ALLOWED_EMAILS, SIGNUP_PASSWORD
 }

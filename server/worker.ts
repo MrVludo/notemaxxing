@@ -1,4 +1,4 @@
-import { callback, currentUser, login, logout } from './auth.ts'
+import { callback, currentUser, enter, login, logout, signup } from './auth.ts'
 import { isLocal, type Env } from './env.ts'
 import { fetchIcs, IcsError } from './ics.ts'
 import { addDevice, publicKey, removeDevice, sendDue, sendTest, setReminders } from './reminders.ts'
@@ -16,6 +16,8 @@ export default {
     // The rest is only for the app itself, not for other sites open in the browser.
     if (req.headers.get('sec-fetch-site') !== 'same-origin') return text('Forbidden', 403)
     if (route === 'POST /api/logout') return logout(req, env)
+    if (route === 'POST /api/enter') return enter(req, env)
+    if (route === 'POST /api/signup') return signup(req, env)
 
     const user = await currentUser(req, env)
     if (route === 'POST /api/ics') {

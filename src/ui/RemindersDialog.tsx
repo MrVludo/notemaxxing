@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { checkDevice, deviceState, reminderSettings, sendTest, setDefaults, turnOff, turnOn } from '../data/reminders'
 import { syncNow, syncState } from '../data/sync'
 import { choices, type Group } from '../lib/reminders'
+import { shell } from '../lib/shell'
 import { signIn } from './Account'
 import { Dialog } from './overlay'
 
@@ -70,7 +71,7 @@ function ThisDevice() {
     setBusy(false)
   }
 
-  if (signedOut) return (
+  if (signedOut && !shell) return (
     <div className="actions">
       <p>Reminders come from your account, so they work even when the app is closed.</p>
       <button className="btn primary" onClick={signIn}>Sign in</button>
@@ -83,7 +84,7 @@ function ThisDevice() {
       <p role="status">{message || (state === 'on' ? 'On for this device.' : 'Off for this device.')}</p>
       {state === 'on' ? (
         <>
-          <button className="btn" disabled={busy} onClick={run(sendTest, 'Sent. If nothing appears, allow notifications for this browser in the settings of the phone or computer.')}>Send a test</button>
+          <button className="btn" disabled={busy} onClick={run(sendTest, shell ? 'It comes in a few seconds, also if you close the app.' : 'Sent. If nothing appears, allow notifications for this browser in the settings of the phone or computer.')}>Send a test</button>
           <button className="btn" disabled={busy} onClick={run(turnOff)}>Turn off</button>
         </>
       ) : (

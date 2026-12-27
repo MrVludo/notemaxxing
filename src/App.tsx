@@ -13,6 +13,7 @@ import { CalendarDialog } from './ui/CalendarDialog'
 import { CalendarList } from './ui/CalendarList'
 import { CourseDialog } from './ui/CourseDialog'
 import { DataActions } from './ui/DataActions'
+import { PasswordDialog } from './ui/PasswordDialog'
 import { RemindersDialog } from './ui/RemindersDialog'
 import { EventDialog } from './ui/EventDialog'
 import { Icon } from './ui/Icon'
@@ -97,6 +98,7 @@ function DialogHost() {
   if (d.type === 'calendar') return <CalendarDialog calendar={d.calendar} />
   if (d.type === 'tabs') return <TabsDialog />
   if (d.type === 'account') return <AccountDialog />
+  if (d.type === 'password') return <PasswordDialog />
   if (d.type === 'reminders') return <RemindersDialog />
   return <Search />
 }

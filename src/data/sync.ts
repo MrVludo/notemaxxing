@@ -1,4 +1,4 @@
-import { toast } from '../ui/overlay'
+import { dialog, toast } from '../ui/overlay'
 import { createValue } from '../lib/value'
 import { noteCourse, noteTitle } from './actions'
 import { checkDevice, forgetReminders, sendReminders, takeSettings } from './reminders'
@@ -194,7 +194,7 @@ export function syncNow(signIn = false): Promise<void> {
 
 const LOGIN_MESSAGES: Record<string, string> = {
   failed: 'Signing in didn’t work. Try again.',
-  denied: 'This Google account isn’t on the list of people who can use this app.',
+  denied: 'New accounts can’t be made at the moment.',
   setup: 'Signing in isn’t set up here yet. Everything stays on this device.',
 }
 
@@ -212,9 +212,18 @@ export function startSync() {
   // Coming back from Google.
   const login = new URLSearchParams(location.search).get('login')
   if (login) history.replaceState(null, '', location.pathname)
-  if (login && LOGIN_MESSAGES[login]) toast(LOGIN_MESSAGES[login])
-  return syncNow(login === 'ok').then(() => checkDevice(!['off', 'signed-out', 'other-account'].includes(syncState.get().state)))
+  return finishLogin(login)
 }
+
+/** How a sign-in ended: "ok", "password" for a new account, or what went wrong. */
+export function finishLogin(status: string | null) {
+  if (status === 'password') dialog.set({ type: 'password' })
+  else if (status && LOGIN_MESSAGES[status]) toast(LOGIN_MESSAGES[status])
+  return signedIn(status === 'ok')
+}
+
+export const signedIn = (now = true) =>
+  syncNow(now).then(() => checkDevice(!['off', 'signed-out', 'other-account'].includes(syncState.get().state)))
 
 /** Leaves nothing behind on this device, so first makes sure that everything is on the server. */
 export async function signOut() {

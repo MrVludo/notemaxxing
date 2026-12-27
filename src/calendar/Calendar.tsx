@@ -6,7 +6,7 @@ import { Icon } from '../ui/Icon'
 import { dialog, toast } from '../ui/overlay'
 import type { Lookup } from './EventChip'
 import { MonthGrid } from './MonthGrid'
-import { calendar, COLUMNS, flip, followToday, goToday, leaveDay, pageStart, scroll, setView, showHour, VIEWS, type View } from './state'
+import { calendar, COLUMNS, followToday, goToday, leaveDay, pageStart, scroll, setView, showHour, slide, turn, VIEWS, type View } from './state'
 import { TimeGrid, useToday } from './TimeGrid'
 import { useGestures, type Drag } from './useGestures'
 
@@ -16,13 +16,14 @@ const newAt = (start: number) => dialog.set({ type: 'event', event: { start, end
 function newEvent() {
   const { view, anchor } = calendar.get()
   const now = Date.now()
-  const start = pageStart(view, anchor)
+  const start = pageStart(calendar.get())
   const onScreen = view === 'month' || (now >= start && now < addDays(start, COLUMNS[view]))
   newAt(onScreen ? Math.ceil(now / HOUR) * HOUR : new Date(anchor).setHours(10))
 }
 
 export function Calendar() {
-  const { view, anchor, back } = calendar.use()
+  const place = calendar.use()
+  const { view, anchor, back } = place
   const all = useTable('events')
   const calendars = useTable('calendars')
   const events = useMemo(() => {
@@ -32,6 +33,7 @@ export function Calendar() {
   const courses = useTable('courses')
   const notes = useTable('notes')
   const [ghost, setGhost] = useState<Drag | null>(null)
+  const [ahead, setAhead] = useState(0)
   const root = useRef<HTMLDivElement>(null)
   const today = useToday()
   useEffect(() => followToday(today), [today])
@@ -46,7 +48,12 @@ export function Calendar() {
 
   useGestures(root, {
     setGhost,
-    flip,
+    turn,
+    slide(n) {
+      setAhead(0)
+      slide(n)
+    },
+    ahead: setAhead,
     drop({ mode, zone, event, start, end }) {
       if (mode !== 'create') return moveEvent(event!, { ...event!, start, end })
       dialog.set({ type: 'event', event: { start, end, allDay: zone === 'days' } })
@@ -77,8 +84,8 @@ export function Calendar() {
       if (v) setView(v.id)
       else if (e.key === 't') goToday()
       else if (e.key === 'n') newEvent()
-      else if (e.key === 'ArrowLeft') flip(-1)
-      else if (e.key === 'ArrowRight') flip(1)
+      else if (e.key === 'ArrowLeft') turn(-1)
+      else if (e.key === 'ArrowRight') turn(1)
       else return
       e.preventDefault()
     }
@@ -86,10 +93,10 @@ export function Calendar() {
     return () => removeEventListener('keydown', key)
   }, [])
 
-  const start = pageStart(view, anchor)
+  const start = pageStart(place)
   // A week belongs to the month its Thursday is in, like its number does to the year.
   const month = view === 'week' ? addDays(start, 3) : anchor
-  const isToday = pageStart(view, today) === start
+  const isToday = pageStart({ view, anchor: today }) === start
   const backTo = back && VIEWS.find(v => v.id === back.view)!.label
   return (
     <div className="calendar">
@@ -104,8 +111,8 @@ export function Calendar() {
           <span className="only-narrow">{fmtMonthShort(month)}</span>
         </h1>
         <div className="only-wide pager">
-          <button className="icon-btn" onClick={() => flip(-1)} aria-label="Previous"><Icon name="left" /></button>
-          <button className="icon-btn" onClick={() => flip(1)} aria-label="Next"><Icon name="right" /></button>
+          <button className="icon-btn" onClick={() => turn(-1)} aria-label="Previous"><Icon name="left" /></button>
+          <button className="icon-btn" onClick={() => turn(1)} aria-label="Next"><Icon name="right" /></button>
         </div>
         <button className={back ? 'btn only-wide' : 'btn'} onClick={goToday} disabled={isToday}>Today</button>
         <span className="spacer" />
@@ -127,7 +134,7 @@ export function Calendar() {
         {view === 'month' ? (
           <MonthGrid anchor={anchor} events={events} lookup={lookup} ghost={ghost} />
         ) : (
-          <TimeGrid key={view} view={view} anchor={anchor} events={events} lookup={lookup} ghost={ghost} />
+          <TimeGrid key={view} view={view} start={start} ahead={ahead} events={events} lookup={lookup} ghost={ghost} />
         )}
       </div>
     </div>

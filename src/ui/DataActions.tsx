@@ -1,5 +1,6 @@
 import { exportAll, importAll } from '../data/store'
 import { toDateInput } from '../lib/dates'
+import { shell } from '../lib/shell'
 import { AccountButton } from './Account'
 import { dialog, toast } from './overlay'
 
@@ -25,7 +26,8 @@ export function DataActions() {
     <div className="data-actions">
       <AccountButton />
       <button className="nav-item small" onClick={() => dialog.set({ type: 'reminders' })}>Reminders</button>
-      <button className="nav-item small" onClick={backup}>Back up</button>
+      {/* The window of the Android app can't save files. */}
+      {!shell && <button className="nav-item small" onClick={backup}>Back up</button>}
       <label className="nav-item small file">
         Restore
         <input type="file" accept=".json,application/json" onChange={e => {
