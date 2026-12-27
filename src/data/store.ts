@@ -1,6 +1,7 @@
 import { openDB, type IDBPDatabase } from 'idb'
 import { useSyncExternalStore } from 'react'
-import type { Row, TableName, Tables } from './types'
+import { midnightHere } from '../lib/dates'
+import type { CalEvent, Row, TableName, Tables } from './types'
 
 /*
  * All rows live in memory, so every screen renders synchronously.
@@ -56,10 +57,18 @@ export async function openStore(reportError: (e: unknown) => void) {
   }
 }
 
+/** An all-day event is a date. It may have been written down in another time zone, where midnight is at another moment. */
+function here(e: CalEvent): CalEvent {
+  if (!e.allDay) return e
+  const start = midnightHere(e.start)
+  const end = midnightHere(e.end)
+  return start === e.start && end === e.end ? e : { ...e, start, end }
+}
+
 function remember<K extends TableName>(table: K, rows: Tables[K][]) {
-  const map = maps[table] as Map<string, Tables[K]>
-  for (const r of rows) map.set(r.id, r)
-  ;(lists[table] as Tables[K][]) = [...map.values()].filter(r => !r.deleted)
+  const map = maps[table] as Map<string, Row>
+  for (const r of rows) map.set(r.id, table === 'events' ? here(r as CalEvent) : r)
+  ;(lists[table] as Tables[K][]) = [...map.values()].filter(r => !r.deleted) as Tables[K][]
   if (table === 'courses') lists.courses.sort((a, b) => a.name.localeCompare(b.name))
 }
 

@@ -4,6 +4,11 @@ const date = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric'
 
 function when({ start, allDay, due }) {
   const midnight = t => new Date(t).setHours(0, 0, 0, 0)
+  // An all-day event is a date, maybe counted in another time zone: midnightHere() in src/lib/dates.ts.
+  if (allDay && midnight(start) !== start) {
+    const d = new Date(start + 13 * 3_600_000)
+    start = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()).getTime()
+  }
   const days = Math.round((midnight(start) - midnight(Date.now())) / 86_400_000)
   const name = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : date.format(start)
   const day = due && (days === 0 || days === 1) ? name.toLowerCase() : name

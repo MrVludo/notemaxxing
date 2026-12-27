@@ -9,6 +9,16 @@ export function addDays(t: number, n: number) {
   return d.setDate(d.getDate() + n)
 }
 
+/**
+ * Midnight here of the date whose midnight was `t` in the time zone where it was written down.
+ * Midnights of one date lie from 13 hours before the one in UTC (New Zealand) to 10 hours after it (Hawaii).
+ */
+export function midnightHere(t: number) {
+  if (startOfDay(t) === t) return t
+  const d = new Date(t + 13 * HOUR)
+  return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()).getTime()
+}
+
 export const startOfWeek = (t: number) => addDays(startOfDay(t), -((new Date(t).getDay() + 6) % 7))
 
 export function startOfMonth(t: number) {

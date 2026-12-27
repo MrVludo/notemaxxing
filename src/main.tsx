@@ -4,6 +4,7 @@ import { App } from './App'
 import { keepFresh } from './data/sections'
 import { openStore } from './data/store'
 import { startSync } from './data/sync'
+import { watchZone } from './data/zone'
 import { preloadEditor } from './editor/NoteEditor'
 import './styles.css'
 import { navigate } from './lib/router'
@@ -20,6 +21,7 @@ openStore(e => {
   () => {
     root.render(<App />)
     preloadEditor()
+    watchZone()
     if (shell) void import('./data/phone').then(p => p.startPhone())
     // Other devices may already have updated the calendars.
     void startSync().then(keepFresh)

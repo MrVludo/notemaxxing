@@ -21,7 +21,10 @@ export type Kind = 'class' | 'exam' | 'deadline' | 'event'
 
 export interface CalEvent extends Row {
   title: string
-  /** Epoch ms. All-day events start at local midnight and end at the (exclusive) next midnight. */
+  /**
+   * Epoch ms. All-day events start at local midnight and end at the (exclusive) next midnight. What is stored
+   * may be the midnight of another time zone: the store turns it into the one here.
+   */
   start: number
   end: number
   allDay: boolean
