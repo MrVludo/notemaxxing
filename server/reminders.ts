@@ -6,7 +6,7 @@ import { fromBase64Url, isPushService, newPushKey, pushRequest, type Device, typ
  * looks up what is due and passes it to the browsers of that person.
  */
 
-const CONTACT = 'https://notemaxxing.notemaxxing.workers.dev' // push services want to know who is sending
+const CONTACT = 'https://notemaxxing.osmekhin.cv' // push services want to know who is sending
 const PER_RUN = 8 // the free plan gives a run 10 ms of processor time; the rest goes out a minute later
 const MAX_LIST = 1_000_000
 
