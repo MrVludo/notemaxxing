@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- So that the page knows when the connection is back, and syncs. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Reminders come to the minute. Meant for alarm clocks and calendars, so the user is not asked. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 

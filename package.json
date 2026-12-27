@@ -11,7 +11,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "db": "wrangler d1 migrations apply notemaxxing --local",
-    "apk": "cap sync android && cd android && gradlew assembleRelease",
+    "apk": "cap sync android && cd android && .\\gradlew assembleRelease",
     "deploy": "npm run build && wrangler d1 migrations apply notemaxxing --remote && wrangler deploy"
   },
   "dependencies": {

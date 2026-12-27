@@ -19,6 +19,7 @@ const ASKED = 'phone-reminders-asked'
 const SECRET = 'login-secret'
 const CHANNEL = 'reminders'
 const MOST = 200 // Android lets an app have 500 alarms
+const TEST = 1
 
 /** A number made of everything in the notification: if anything changes, it is another one. */
 function numberOf(text: string) {
@@ -57,7 +58,8 @@ async function setAlarms() {
   const { notifications } = await LocalNotifications.getPending()
   const set = notifications.filter(n => new Date(n.schedule?.at ?? 0).getTime() > Date.now())
   const ids = new Set(wanted.map(n => n.id))
-  const gone = set.filter(n => !ids.has(n.id)).map(({ id }) => ({ id }))
+  // The test is not in the calendar: closing the app must not cancel it.
+  const gone = set.filter(n => !ids.has(n.id) && n.id !== TEST).map(({ id }) => ({ id }))
   if (gone.length) await LocalNotifications.cancel({ notifications: gone })
   // All of them when the app starts: the phone may have dropped its alarms.
   const known = new Set(first ? [] : set.map(n => n.id))
@@ -82,7 +84,7 @@ export async function turnOff() {
 }
 
 export const sendTest = () => LocalNotifications.schedule({ notifications: [{
-  id: 1, title: 'Reminders work on this phone', body: 'They arrive like this, also without the internet.', channelId: CHANNEL,
+  id: TEST, title: 'Reminders work on this phone', body: 'They arrive like this, also without the internet.', channelId: CHANNEL,
   schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true }, extra: { path: '/' },
 }] })
 
