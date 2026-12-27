@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- In the status bar: the same notebook, one colour. -->
+<!-- In the status bar: the same sheets in one colour, with one below instead of two. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#fff" android:fillType="evenOdd"
-        android:pathData="M4,2h11l5,5v15H4zM10,11h6v6h-6zM6.2,4h1.4v16h-1.4z" />
+    <group android:translateX="-5.08" android:translateY="-4.69" android:scaleX="0.0703" android:scaleY="0.0703">
+        <path android:fillColor="#fff"
+            android:pathData="M180.2,81.2H267.6V168.6A44.6,44.6,0,0,0,312.2,213.2H399.6V266.2H161.1A38.1,38.1,0,0,0,124.4,238.3V137A55.8,55.8,0,0,1,180.2,81.2ZM161.1,286.7H399.6V300.6A55.8,55.8,0,0,1,343.8,356.4H180.2A55.8,55.8,0,0,1,126.1,314.5A38.1,38.1,0,0,0,161.1,286.7ZM124.4,339.3A67.9,67.9,0,0,0,180.2,368.5H343.8A67.9,67.9,0,0,0,399.6,339.3A55.8,55.8,0,0,1,343.8,393.6H180.2A55.8,55.8,0,0,1,124.4,339.3ZM98.3,276.5A26,26,0,0,1,150.4,276.5A26,26,0,0,1,98.3,276.5ZM280.6,81.2L399.6,200.2H312.2A31.6,31.6,0,0,1,280.6,168.6Z" />
+    </group>
 </vector>
