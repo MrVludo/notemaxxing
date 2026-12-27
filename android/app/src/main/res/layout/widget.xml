@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="12dp"
+    android:background="@drawable/widget_page" android:clipToOutline="true">
+    <TextView android:id="@+id/head"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="26dp"
+        android:paddingStart="2dp" android:paddingEnd="2dp" android:paddingBottom="5dp"
+        android:textColor="@color/ink" android:textSize="15sp" android:fontFamily="sans-serif-medium" />
+    <LinearLayout android:id="@+id/rows"
+        android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" />
+</LinearLayout>

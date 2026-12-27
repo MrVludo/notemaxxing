@@ -86,11 +86,37 @@ export const raw = <K extends TableName>(table: K, id: string) => maps[table].ge
 
 type Input<T> = Omit<T, 'updatedAt' | 'dirty'>
 
+/** A row before and after something was done. A new row has no `before`. */
+export interface Change {
+  table: TableName
+  before?: Row
+  after: Row
+}
+let changes: Map<string, Change> | undefined
+
+/** Runs something and tells which rows it changed. */
+export function record(run: () => void): Change[] {
+  const mine = (changes = new Map())
+  try {
+    run()
+  } finally {
+    changes = undefined
+  }
+  return [...mine.values()]
+}
+
 /** Insert or replace rows. The UI updates at once, the disk write follows. */
 export function put<K extends TableName>(table: K, input: Input<Tables[K]>[]) {
   if (!input.length) return
   const now = Date.now()
-  accept(table, input.map(r => ({ ...r, updatedAt: Math.max(now, (raw(table, r.id)?.updatedAt ?? 0) + 1), dirty: 1 }) as unknown as Tables[K]))
+  const rows = input.map(r => ({ ...r, updatedAt: Math.max(now, (raw(table, r.id)?.updatedAt ?? 0) + 1), dirty: 1 }) as unknown as Tables[K])
+  if (changes) {
+    for (const after of rows) {
+      const key = `${table}/${after.id}`
+      changes.set(key, { table, before: changes.has(key) ? changes.get(key)!.before : raw(table, after.id), after })
+    }
+  }
+  accept(table, rows)
   changeListeners.forEach(f => f())
 }
 

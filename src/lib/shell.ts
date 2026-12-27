@@ -3,7 +3,13 @@ import type { BrowserPlugin } from '@capacitor/browser'
 import type { LocalNotificationsPlugin } from '@capacitor/local-notifications'
 
 interface Shell {
-  Plugins: { App: AppPlugin; Browser: BrowserPlugin; LocalNotifications: LocalNotificationsPlugin }
+  Plugins: {
+    App: AppPlugin
+    Browser: BrowserPlugin
+    LocalNotifications: LocalNotificationsPlugin
+    /** Of our own (WidgetPlugin.java), from version 1.1 on. */
+    Widget?: { show(options: { items: string }): Promise<void> }
+  }
 }
 
 /**

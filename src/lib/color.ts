@@ -18,6 +18,29 @@ export function hexToOklch(hex: string) {
   }
 }
 
+/** The highlighters of styles.css as "#rrggbb", by day and by night, for places without styles. */
+export function markColors(color: Color | undefined, solid: boolean) {
+  const { '--h': h, '--c': c, '--l': l } = colorStyle(color) as { '--h': number; '--c': number; '--l': number }
+  const soft = Math.min(c, 1.4)
+  return solid
+    ? { paper: [toHex(0.52 + l, 0.16 * c, h), toHex(0.76 + 0.4 * l, 0.13 * c, h)], ink: [toHex(l > 0.16 ? 0.24 : 0.99, 0.01, 250), toHex(0.24, 0.02, 250)] }
+    : { paper: [toHex(0.89 + 0.12 * l, 0.085 * soft, h), toHex(0.38 + 0.12 * l, 0.075 * soft, h)], ink: [toHex(0.31, 0.09 * c, h), toHex(0.94, 0.04 * c, h)] }
+}
+
+/** OKLCH to "#rrggbb"; what a screen can't show is cut off, as browsers do. */
+export function toHex(L: number, C: number, H: number) {
+  const a = C * Math.cos((H * Math.PI) / 180)
+  const b = C * Math.sin((H * Math.PI) / 180)
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3
+  const hex = (v: number) => {
+    const x = Math.min(1, Math.max(0, v))
+    return Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055)).toString(16).padStart(2, '0')
+  }
+  return `#${hex(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s)}${hex(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s)}${hex(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s)}`
+}
+
 const vars = (h: number, c = 1, l = 0) => ({ '--h': h, '--c': c, '--l': l }) as CSSProperties
 
 const NONE = vars(250, 0.15)

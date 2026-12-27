@@ -1,10 +1,13 @@
 import type { LocalNotificationSchema } from '@capacitor/local-notifications'
+import { markColors } from '../lib/color'
+import { addDays } from '../lib/dates'
 import { reminderText } from '../lib/reminders'
 import { navigate } from '../lib/router'
 import { shell } from '../lib/shell'
 import { closeDialog, dialog } from '../ui/overlay'
 import { deviceState, upcoming } from './reminders'
-import { onChange } from './store'
+import { eventColor, eventPath, shortTitle } from './actions'
+import { get, list, onChange } from './store'
 import { finishLogin } from './sync'
 
 /*
@@ -12,7 +15,7 @@ import { finishLogin } from './sync'
  * without the internet and with the app closed. The server is not needed for them.
  */
 
-const { App, Browser, LocalNotifications } = shell!
+const { App, Browser, LocalNotifications, Widget } = shell!
 
 const OFF = 'phone-reminders-off'
 const ASKED = 'phone-reminders-asked'
@@ -68,9 +71,33 @@ async function setAlarms() {
   first = false
 }
 
+const WIDGET_DAYS = 14
+const WIDGET_MOST = 60
+let shown = ''
+
+/** Leaves the next two weeks to the widget, which draws itself from them; see WidgetProvider.java. */
+async function setWidget() {
+  const now = Date.now()
+  const hidden = new Set(list('calendars').filter(c => c.hidden).map(c => c.id))
+  const items = list('events')
+    .filter(e => Math.max(e.end, e.start) > now && e.start < addDays(now, WIDGET_DAYS))
+    .filter(e => !e.hidden && !e.cancelled && !e.done && !(e.calendarId && hidden.has(e.calendarId)))
+    .sort((a, b) => a.start - b.start || a.end - b.end)
+    .slice(0, WIDGET_MOST)
+    .map(e => ({
+      title: shortTitle(e, get('courses', e.courseId)), place: e.location.split(',')[0].trim(), path: eventPath(e),
+      start: e.start, until: Math.max(e.end, e.start), allDay: e.allDay, due: e.kind === 'deadline',
+      ...markColors(eventColor(e), e.kind === 'deadline' || e.kind === 'exam'),
+    }))
+  const text = JSON.stringify(items)
+  if (text === shown) return
+  await Widget?.show({ items: text })
+  shown = text
+}
+
 let job = Promise.resolve()
-/** Brings the alarms in line with the calendar. */
-export const refresh = () => (job = job.then(setAlarms).catch(console.error))
+/** Brings the alarms and the widget in line with the calendar. */
+export const refresh = () => (job = job.then(setAlarms).catch(console.error).then(setWidget).catch(console.error))
 
 export async function turnOn() {
   localStorage.removeItem(OFF)
@@ -99,8 +126,13 @@ export async function signIn() {
   await Browser.open({ url: `${location.origin}/api/login?app=${challenge}` })
 }
 
-/** Back from the browser through notemaxxing://login?code=… */
+/** Back from the browser through notemaxxing://login?code=…, or from the widget: notemaxxing://open?path=… */
 async function arrive(url: string) {
+  const path = url.startsWith('notemaxxing://open?') && new URL(url).searchParams.get('path')
+  if (path) {
+    closeDialog()
+    return navigate(/^\/(event\/[^/]+)?$/.test(path) ? path : '/')
+  }
   void Browser.close()
   const secret = localStorage.getItem(SECRET)
   if (!secret) return
@@ -118,6 +150,7 @@ export function startPhone() {
     else if (canGoBack) history.back()
     else void App.minimizeApp()
   })
+  // Also if the address started the app: it is kept until someone listens.
   void App.addListener('appUrlOpen', ({ url }) => void arrive(url))
   void LocalNotifications.addListener('localNotificationActionPerformed', ({ notification }) => navigate(notification.extra.path))
   void LocalNotifications.createChannel({ id: CHANNEL, name: 'Reminders', importance: 4, vibration: true })

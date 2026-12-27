@@ -38,6 +38,7 @@ export function AccountDialog() {
         ) : (
           <p>{LABELS[state]}{state === 'done' && at && ` at ${fmtTime(at)}`}. Everything also works without a connection.</p>
         )}
+        <a className="more-toggle" href="/privacy">What is stored about you</a>
         {leaving ? (
           <div className="actions">
             <p>Sign out? Your notes are removed from this device and stay in your account.</p>

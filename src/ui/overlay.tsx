@@ -8,7 +8,8 @@ export type Anchor = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>
 
 export type DialogState =
   | { type: 'menu'; id: string; anchor: Anchor }
-  | { type: 'event'; event: Partial<CalEvent> }
+  /** `loose`: nobody chose the time, so a day without a time means the whole day. */
+  | { type: 'event'; event: Partial<CalEvent>; loose?: boolean }
   | { type: 'course'; course?: Course }
   | { type: 'calendar'; calendar?: Calendar }
   | { type: 'search' }
@@ -60,17 +61,21 @@ export function Dialog({ title, wide, anchor, children }: DialogProps) {
 
 /* ---------- toast ---------- */
 
+export interface Action {
+  label: string
+  run: () => void
+}
 interface Toast {
   text: string
-  action?: { label: string; run: () => void }
+  actions: Action[]
 }
 const toastValue = createValue<Toast | null>(null)
 let timer = 0
 
-export function toast(text: string, action?: Toast['action']) {
+export function toast(text: string, ...actions: Action[]) {
   clearTimeout(timer)
-  toastValue.set({ text, action })
-  timer = window.setTimeout(() => toastValue.set(null), action ? 7000 : 3500)
+  toastValue.set({ text, actions })
+  timer = window.setTimeout(() => toastValue.set(null), actions.length ? 7000 : 3500)
 }
 
 export function ToastHost() {
@@ -79,17 +84,13 @@ export function ToastHost() {
     <div className="toast-host" role="status">
       {t && (
         <div className="toast">
-          {t.text}
-          {t.action && (
-            <button
-              onClick={() => {
-                t.action!.run()
-                toastValue.set(null)
-              }}
-            >
-              {t.action.label}
-            </button>
-          )}
+          <span>{t.text}</span>
+          {t.actions.map(a => (
+            <button key={a.label} onClick={() => {
+              toastValue.set(null)
+              a.run() // may show the next one
+            }}>{a.label}</button>
+          ))}
         </div>
       )}
     </div>

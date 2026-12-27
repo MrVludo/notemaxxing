@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { colorStyle } from '../lib/color'
 import { createNote, eventPath, noteCourse, notePath, noteTitle, sessionTitle } from '../data/actions'
-import { get, put, useTable } from '../data/store'
+import { get, useTable } from '../data/store'
 import type { CalEvent } from '../data/types'
 import { fmtRelativeDay, fmtTime, fmtWhen, startOfDay } from '../lib/dates'
 import { Link, navigate } from '../lib/router'
 import { Icon } from '../ui/Icon'
+import { setDone } from '../ui/eventActions'
 import { dialog } from '../ui/overlay'
 import { Back } from '../ui/Tabs'
 import { Missing } from './Missing'
@@ -74,7 +75,7 @@ export function CoursePage({ id }: { id: string }) {
           <section>
             <div className="section-head">
               <h2>Deadlines and exams</h2>
-              <button className="btn" onClick={() => dialog.set({ type: 'event', event: { kind: 'deadline', courseId: id, start: new Date().setHours(23, 59, 0, 0) } })}>
+              <button className="btn" onClick={() => dialog.set({ type: 'event', event: { kind: 'deadline', courseId: id, start: new Date().setHours(23, 59, 0, 0) }, loose: true })}>
                 <Icon name="plus" /> Add
               </button>
             </div>
@@ -113,7 +114,7 @@ function EventRow({ event: e }: { event: CalEvent }) {
   return (
     <li className={e.done || e.cancelled ? 'off' : undefined}>
       {e.kind === 'deadline' && (
-        <input type="checkbox" checked={!!e.done} aria-label={`Done: ${e.title}`} onChange={ev => put('events', [{ ...e, done: ev.target.checked }])} />
+        <input type="checkbox" checked={!!e.done} aria-label={`Done: ${e.title}`} onChange={ev => setDone(e, ev.target.checked)} />
       )}
       <Link to={eventPath(e)}>
         <b>{sessionTitle(e, course)}</b>

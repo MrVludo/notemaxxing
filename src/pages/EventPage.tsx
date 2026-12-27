@@ -2,12 +2,13 @@ import { colorStyle } from '../lib/color'
 import { eventNoteId, eventPath, sessionTitle, shortTitle } from '../data/actions'
 import { get, put, useTable } from '../data/store'
 import type { CalEvent, Kind } from '../data/types'
+import { act } from '../data/undo'
 import { NoteEditor } from '../editor/NoteEditor'
 import { fmtRelativeDay, fmtWhen } from '../lib/dates'
 import { Link } from '../lib/router'
 import { CoursePicker } from '../ui/CoursePicker'
 import { Icon } from '../ui/Icon'
-import { changeCourse } from '../ui/eventActions'
+import { changeCourse, setDone } from '../ui/eventActions'
 import { dialog } from '../ui/overlay'
 import { Back } from '../ui/Tabs'
 import { Missing } from './Missing'
@@ -34,11 +35,11 @@ export function EventPage({ id }: { id: string }) {
           <span className="spacer" />
           {event.kind === 'deadline' && (
             <label className="check">
-              <input type="checkbox" checked={!!event.done} onChange={e => put('events', [{ ...event, done: e.target.checked }])} /> Done
+              <input type="checkbox" checked={!!event.done} onChange={e => setDone(event, e.target.checked)} /> Done
             </label>
           )}
           {imported ? (
-            <select className="quiet" aria-label="Type" value={event.kind} onChange={e => put('events', [{ ...event, kind: e.target.value as Kind }])}>
+            <select className="quiet" aria-label="Type" value={event.kind} onChange={e => act('Type changed', () => put('events', [{ ...event, kind: e.target.value as Kind }]))}>
               <option value="class">Class</option>
               <option value="exam">Exam</option>
               <option value="deadline">Deadline</option>

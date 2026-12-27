@@ -350,6 +350,12 @@ aside { display: grid; gap: 26px; align-content: start; }
 .shelf b { flex: 1; font-size: 17px; font-weight: 650; line-height: 1.25; }
 .shelf span { font-size: 14px; }
 
+/* Belongs to the shelf above it. */
+.shelf + .past { margin-top: -24px; }
+.past { margin-bottom: 28px; }
+.past .shelf { margin: 8px 0 0; }
+.past .shelf a { min-height: 104px; }
+
 /* ---------- editor ---------- */
 
 .editor { min-height: 50vh; }
@@ -416,6 +422,26 @@ aside { display: grid; gap: 26px; align-content: start; }
 .form { display: grid; gap: 15px; }
 .title-input { border: 0; border-bottom: 1px solid var(--line); padding: 2px 40px 8px 0; background: none; font-size: 20px; font-weight: 600; outline: none; }
 .title-input:focus { border-color: var(--ink-fill); }
+.title-line { display: grid; margin-right: 40px; border-bottom: 1px solid var(--line); font-size: 20px; font-weight: 600; line-height: 1.4; }
+.title-line:focus-within { border-color: var(--ink-fill); }
+.title-line > * { grid-area: 1 / 1; min-width: 0; margin: 0; padding: 0 0 8px; border: 0; font: inherit; letter-spacing: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.title-line div { color: transparent; }
+.title-line textarea { resize: none; overflow: hidden; background: none; outline: none; }
+.title-line mark { color: inherit; border-radius: 3px; background: color-mix(in srgb, var(--ink-fill) 17%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink-fill) 17%, transparent); }
+/* What will be saved, looking like it will in the calendar. */
+.draft { display: grid; gap: 1px; padding: 10px 12px; border-radius: 6px; text-align: left; background: var(--mark); color: var(--mark-ink); overflow-wrap: anywhere; }
+.draft:hover { background: color-mix(in oklch, var(--mark), var(--solid) 16%); }
+.draft b { font-weight: 650; }
+.draft span { font-size: 14px; }
+.draft.solid { background: var(--solid); color: var(--on-solid); }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.days header { grid-column: 1 / -1; display: flex; align-items: center; }
+.days header b { flex: 1; font-weight: 600; }
+.days > button { min-height: 36px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.days > button:hover { background: var(--hover); }
+.days > button[aria-pressed='true'] { background: var(--ink-fill); color: var(--on-ink); }
+.days > button:disabled { cursor: default; opacity: 0.7; }
+.days .outside { color: var(--soft); }
 .field { display: grid; gap: 5px; font-size: 13.5px; color: var(--soft); min-width: 0; }
 .field input, .field select, .field textarea { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); font-size: 15px; }
 .field textarea { padding-block: 8px; resize: vertical; }
@@ -452,7 +478,8 @@ legend { padding: 0; margin-bottom: 7px; font-size: 13.5px; color: var(--soft); 
 .hit.active { background: var(--press); }
 
 .toast-host { position: fixed; inset: auto 0 24px; z-index: 20; display: flex; justify-content: center; padding: 0 14px; pointer-events: none; }
-.toast { display: flex; align-items: center; gap: 16px; padding: 11px 16px; border-radius: 8px; background: var(--ink); color: var(--paper); pointer-events: auto; }
+.toast { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 16px; padding: 11px 16px; border-radius: 8px; background: var(--ink); color: var(--paper); pointer-events: auto; }
+.toast span { margin-right: auto; }
 .toast button { font-weight: 650; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 
 /* ---------- phone ---------- */

@@ -2,11 +2,13 @@ import { useEffect } from 'react'
 import { eventColor, eventPath, hasNote, inSeries, sameTitle, shortTitle } from '../data/actions'
 import { get, put, useTable } from '../data/store'
 import type { CalEvent } from '../data/types'
+import { act } from '../data/undo'
 import { colorStyle } from '../lib/color'
 import { fmtWhen } from '../lib/dates'
 import { navigate } from '../lib/router'
-import { changeCourse, deleteWithUndo, hideEvents } from '../ui/eventActions'
+import { changeCourse, deleteWithUndo, hideEvents, setDone } from '../ui/eventActions'
 import { ColorPicker } from '../ui/ColorPicker'
+import { CourseOptions } from '../ui/CourseOptions'
 import { RemindSelect } from '../ui/RemindSelect'
 import { deviceState, reminderSettings } from '../data/reminders'
 import { describe, groupOf } from '../lib/reminders'
@@ -46,7 +48,7 @@ function useSecondClick({ left, right, top, bottom }: Anchor, run: () => void) {
 /** What can be done with an event, shown next to it when it is pressed in the calendar. */
 export function EventMenu({ id, anchor }: { id: string; anchor: Anchor }) {
   useTable('events')
-  const courses = useTable('courses')
+  useTable('courses')
   const usual = reminderSettings.use()
   const event = get('events', id)
   const go = (path: string) => {
@@ -59,12 +61,13 @@ export function EventMenu({ id, anchor }: { id: string; anchor: Anchor }) {
   const series = sameTitle(event)
   const later = inSeries(event, 'later')
   const remind = (events: CalEvent[], value: number[] | undefined) => {
-    put('events', events.map(e => ({ ...e, remind: value })))
+    act('Reminder changed', () => put('events', events.map(e => ({ ...e, remind: value }))))
     if (value?.length === 0 || deviceState.get() === 'on') return
     closeDialog() // or it would cover the toast
     toast('Reminders are off on this device', { label: 'Set up', run: () => dialog.set({ type: 'reminders' }) })
   }
-  const act = (run: () => void) => () => {
+  const color = (events: CalEvent[], hue: CalEvent['hue']) => act('Colour changed', () => put('events', events.map(e => ({ ...e, hue }))))
+  const leave = (run: () => void) => () => {
     closeDialog()
     run()
   }
@@ -91,17 +94,16 @@ export function EventMenu({ id, anchor }: { id: string; anchor: Anchor }) {
             closeDialog() // or it would cover the toast that offers "Only this one"
             changeCourse(event, e.target.value || null)
           }}>
-            <option value="">No course</option>
-            {courses.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            <CourseOptions none="No course" />
           </select>
         </label>
         <ColorPicker
           value={event.hue}
-          onChange={hue => put('events', [{ ...get('events', id)!, hue }])}
+          onChange={hue => color([get('events', id)!], hue)}
           inherit={{ label: course ? 'Same as the course' : 'No colour', color: course?.hue }}
         />
         {series.some(e => e.hue !== event.hue) && (
-          <button className="nav-item small" onClick={() => put('events', series.map(e => ({ ...e, hue: event.hue })))}>
+          <button className="nav-item small" onClick={() => color(series, event.hue)}>
             Use for all {series.length} with this title
           </button>
         )}
@@ -118,7 +120,7 @@ export function EventMenu({ id, anchor }: { id: string; anchor: Anchor }) {
         )}
         {event.kind === 'deadline' && (
           <label className="nav-item">
-            <input type="checkbox" checked={!!event.done} onChange={e => put('events', [{ ...event, done: e.target.checked }])} /> Done
+            <input type="checkbox" checked={!!event.done} onChange={e => setDone(event, e.target.checked)} /> Done
           </label>
         )}
         {!event.calendarId && (
@@ -131,16 +133,16 @@ export function EventMenu({ id, anchor }: { id: string; anchor: Anchor }) {
         </button>
         {event.calendarId ? (
           <>
-            <button className="nav-item" onClick={act(() => hideEvents([event]))}><Icon name="hide" /> Hide</button>
+            <button className="nav-item" onClick={leave(() => hideEvents([event]))}><Icon name="hide" /> Hide</button>
             {series.length > 1 && (
-              <button className="nav-item" onClick={act(() => hideEvents(series))}><Icon name="hide" /> Hide all {series.length} with this title</button>
+              <button className="nav-item" onClick={leave(() => hideEvents(series))}><Icon name="hide" /> Hide all {series.length} with this title</button>
             )}
           </>
         ) : (
           <>
-            <button className="nav-item danger" onClick={act(() => deleteWithUndo([event]))}><Icon name="trash" /> Delete</button>
+            <button className="nav-item danger" onClick={leave(() => deleteWithUndo([event]))}><Icon name="trash" /> Delete</button>
             {later.length > 1 && (
-              <button className="nav-item danger" onClick={act(() => deleteWithUndo(later))}><Icon name="trash" /> Delete this and {later.length - 1} later</button>
+              <button className="nav-item danger" onClick={leave(() => deleteWithUndo(later))}><Icon name="trash" /> Delete this and {later.length - 1} later</button>
             )}
           </>
         )}

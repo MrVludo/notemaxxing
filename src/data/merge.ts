@@ -44,6 +44,22 @@ export function relink<T extends CalEvent | Note>(rows: T[], into: Map<string, s
     .map(r => ({ ...r, courseId: swap(r.courseId), ...('calendarId' in r && { calendarId: swap(r.calendarId) }) }))
 }
 
+/** These make sense only together. */
+const TIME = ['start', 'end', 'allDay']
+
+/**
+ * Undoing a change of a row: only the fields that were changed go back, and only those nobody
+ * has changed since. What was added is deleted. Nothing is returned if nothing goes back.
+ */
+export function takeBack<T extends Row>(before: T | undefined, after: T, now: T): T | undefined {
+  if (!before) return now.deleted ? undefined : { ...now, deleted: true }
+  const field = (r: T, k: string) => JSON.stringify(r[k as keyof T])
+  const touched = Object.keys({ ...before, ...after }).filter(k => k !== 'updatedAt' && k !== 'dirty' && field(before, k) !== field(after, k))
+  const mine = (k: string) => field(now, k) === field(after, k)
+  const back = touched.filter(k => (TIME.includes(k) ? TIME.every(mine) : mine(k)))
+  return back.length ? { ...now, ...Object.fromEntries(back.map(k => [k, before[k as keyof T]])) } : undefined
+}
+
 /** Plain text of a stored document, one line per block. */
 export function docText(doc: object): string {
   const node = doc as { type?: string; text?: string; attrs?: { latex?: string }; content?: object[] }

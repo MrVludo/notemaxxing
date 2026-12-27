@@ -1,8 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Calendar } from './calendar/Calendar'
 import { EventMenu } from './calendar/EventMenu'
+import { useCourses } from './data/courses'
 import { get, useTable } from './data/store'
+import type { Course } from './data/types'
 import { colorStyle } from './lib/color'
+import { isTyping, letter } from './lib/keys'
 import { Link, segments, usePath } from './lib/router'
 import { CoursePage } from './pages/CoursePage'
 import { CoursesPage } from './pages/CoursesPage'
@@ -13,6 +16,7 @@ import { CalendarDialog } from './ui/CalendarDialog'
 import { CalendarList } from './ui/CalendarList'
 import { CourseDialog } from './ui/CourseDialog'
 import { DataActions } from './ui/DataActions'
+import { step } from './ui/eventActions'
 import { PasswordDialog } from './ui/PasswordDialog'
 import { RemindersDialog } from './ui/RemindersDialog'
 import { EventDialog } from './ui/EventDialog'
@@ -28,9 +32,16 @@ export function App() {
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'k') return
-      e.preventDefault()
-      if (!dialog.get()) openSearch()
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return
+      const k = letter(e)
+      const open = dialog.get()
+      if (k === 'k') {
+        e.preventDefault()
+        if (!open) openSearch()
+      } else if ((k === 'z' || k === 'y') && !isTyping(e) && (!open || open.type === 'menu')) {
+        e.preventDefault()
+        step(k === 'z' && !e.shiftKey)
+      }
     }
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
@@ -62,12 +73,18 @@ export function App() {
 }
 
 function Sidebar({ section, id }: { section: string; id?: string }) {
-  const courses = useTable('courses')
+  const { current, past } = useCourses()
+  const [all, setAll] = useState(false)
   useTable('events')
   useTable('notes')
   // Inside an event or a note, its course stays highlighted.
   const active =
     section === 'course' ? id : get(section === 'event' ? 'events' : 'notes', section === 'event' || section === 'note' ? id : null)?.courseId
+  const course = (c: Course) => (
+    <Link key={c.id} to={`/course/${c.id}`} className="nav-item" style={colorStyle(c.hue)} aria-current={active === c.id ? 'page' : undefined}>
+      <i className="dot" /> <span>{c.name}</span>
+    </Link>
+  )
   return (
     <nav className="sidebar" aria-label="Main">
       <Link to="/" className="nav-item" aria-current={section === '' ? 'page' : undefined}><Icon name="calendar" /> Calendar</Link>
@@ -77,11 +94,13 @@ function Sidebar({ section, id }: { section: string; id?: string }) {
         <button className="icon-btn" onClick={() => dialog.set({ type: 'course' })} aria-label="New course" title="New course"><Icon name="plus" /></button>
       </div>
       <div className="nav-courses">
-        {courses.map(c => (
-          <Link key={c.id} to={`/course/${c.id}`} className="nav-item" style={colorStyle(c.hue)} aria-current={active === c.id ? 'page' : undefined}>
-            <i className="dot" /> <span>{c.name}</span>
-          </Link>
-        ))}
+        {current.map(course)}
+        {past.length > 0 && (
+          <button className="nav-item small" aria-expanded={all} onClick={() => setAll(!all)}>
+            {all ? 'Hide past courses' : `Past courses (${past.length})`}
+          </button>
+        )}
+        {past.filter(c => all || c.id === active).map(course)}
       </div>
       <CalendarList />
       <DataActions />
@@ -93,7 +112,7 @@ function DialogHost() {
   const d = dialog.use()
   if (!d) return null
   if (d.type === 'menu') return <EventMenu key={d.id} id={d.id} anchor={d.anchor} />
-  if (d.type === 'event') return <EventDialog event={d.event} />
+  if (d.type === 'event') return <EventDialog event={d.event} loose={d.loose} />
   if (d.type === 'course') return <CourseDialog course={d.course} />
   if (d.type === 'calendar') return <CalendarDialog calendar={d.calendar} />
   if (d.type === 'tabs') return <TabsDialog />

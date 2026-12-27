@@ -53,6 +53,9 @@ export function fmtRelativeDay(t: number) {
   return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : fmtDay(t)
 }
 
+/** The same inside a sentence: "today", but "Fri 8 Jan". */
+export const inText = (day: string) => (/^(Today|Tomorrow|Yesterday)/.test(day) ? day[0].toLowerCase() + day.slice(1) : day)
+
 export function fmtWhen(e: { start: number; end: number; allDay: boolean }) {
   const day = fmtRelativeDay(e.start)
   if (e.allDay) {

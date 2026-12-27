@@ -29,6 +29,7 @@ export function PasswordDialog() {
           <input name="password" type="password" autoComplete="off" required autoFocus />
         </label>
         <p role="alert">{error}</p>
+        <a className="more-toggle" href="/privacy">What is stored about you</a>
         <div className="actions">
           <span className="spacer" />
           <button type="button" className="btn" onClick={closeDialog}>Cancel</button>

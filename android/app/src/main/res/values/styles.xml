@@ -14,4 +14,19 @@
         <item name="windowSplashScreenIconBackgroundColor">@color/cover</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
+
+    <style name="WidgetExample">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:maxLines">1</item>
+    </style>
+    <style name="WidgetExample.Row">
+        <item name="android:layout_height">30dp</item>
+        <item name="android:layout_marginBottom">4dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">9dp</item>
+        <item name="android:paddingEnd">9dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:background">@drawable/widget_mark</item>
+    </style>
 </resources>

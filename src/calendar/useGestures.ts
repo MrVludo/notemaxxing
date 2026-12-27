@@ -33,7 +33,7 @@ export interface Drag {
 
 export interface GestureHandlers {
   setGhost(d: Drag | null): void
-  drop(d: Drag): void
+  drop(d: Drag, touch: boolean): void
   tapEmpty(zone: Zone, time: number, touch: boolean): void
   locked(): void
   /** A page on (1) or back (-1). */
@@ -306,7 +306,7 @@ export function useGestures(root: RefObject<HTMLElement | null>, handlers: Gestu
       } else if (mode === 'drag' && drag) {
         const { event } = drag
         const changed = !event || drag.start !== event.start || drag.end !== event.end
-        if (changed) h.current.drop(drag)
+        if (changed) h.current.drop(drag, touch)
       } else if (mode === 'pending' && !hit.event && !(e.target as HTMLElement).closest('button, a, select')) {
         const at = locate()
         if ((e.target as HTMLElement).closest('[data-zone]')) h.current.tapEmpty(zone, at, touch)

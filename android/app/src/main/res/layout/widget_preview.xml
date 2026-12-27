@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An example for the list of widgets. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="12dp" android:background="@drawable/widget_page">
+    <TextView style="@style/WidgetExample" android:layout_height="26dp" android:textColor="@color/ink" android:textSize="15sp" android:text="@string/widget_today" />
+    <TextView style="@style/WidgetExample.Row" android:backgroundTint="#ffcba8" android:textColor="#5a2500" android:text="@string/widget_example_1" />
+    <TextView style="@style/WidgetExample.Row" android:backgroundTint="#cfd3ff" android:textColor="#2a2f70" android:text="@string/widget_example_2" />
+    <TextView style="@style/WidgetExample.Row" android:backgroundTint="#a84600" android:textColor="#ffffff" android:text="@string/widget_example_3" />
+</LinearLayout>

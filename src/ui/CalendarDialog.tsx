@@ -5,6 +5,7 @@ import { applyImport, fetchCalendar } from '../data/sections'
 import { list, put } from '../data/store'
 import type { Calendar } from '../data/types'
 import { fmtRelativeDay, fmtTime } from '../lib/dates'
+import { actWithUndo } from './eventActions'
 import { closeDialog, Dialog, toast } from './overlay'
 
 interface Loaded {
@@ -146,7 +147,7 @@ export function CalendarDialog({ calendar }: { calendar?: Calendar }) {
                 <button className="btn" onClick={() => setRemoving(false)}>Keep</button>
                 <button className="btn danger" onClick={() => {
                   closeDialog()
-                  removeCalendar(calendar.id)
+                  actWithUndo(`${calendar.name} removed`, () => removeCalendar(calendar.id))
                 }}>Remove calendar</button>
               </div>
             ) : (

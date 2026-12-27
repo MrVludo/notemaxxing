@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="paper">#141d27</color>
+    <color name="page">#1a2531</color>
+    <color name="ink">#e3ebf5</color>
+    <color name="soft">#9dadc2</color>
 </resources>

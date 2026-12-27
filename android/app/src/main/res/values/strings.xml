@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Notemaxxing</string>
+    <string name="widget_name">Next classes</string>
+    <string name="widget_description">What is next and the nearest deadline</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_example_1">09:15  Economics, Lecture</string>
+    <string name="widget_example_2">11:15  Web Development</string>
+    <string name="widget_example_3">23:59  Problem set</string>
 </resources>

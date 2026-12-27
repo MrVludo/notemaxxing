@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTable } from '../data/store'
 import { addDays, fmtMonth, fmtMonthShort, HOUR, MIN } from '../lib/dates'
+import { isTyping, letter } from '../lib/keys'
 import { moveEvent } from '../ui/eventActions'
 import { Icon } from '../ui/Icon'
 import { dialog, toast } from '../ui/overlay'
@@ -10,7 +11,7 @@ import { calendar, COLUMNS, followToday, goToday, leaveDay, pageStart, scroll, s
 import { TimeGrid, useToday } from './TimeGrid'
 import { useGestures, type Drag } from './useGestures'
 
-const newAt = (start: number) => dialog.set({ type: 'event', event: { start, end: start + HOUR } })
+const newAt = (start: number, loose = false) => dialog.set({ type: 'event', event: { start, end: start + HOUR }, loose })
 
 /** Next full hour today, or 10:00 on another visible day. */
 function newEvent() {
@@ -18,7 +19,7 @@ function newEvent() {
   const now = Date.now()
   const start = pageStart(calendar.get())
   const onScreen = view === 'month' || (now >= start && now < addDays(start, COLUMNS[view]))
-  newAt(onScreen ? Math.ceil(now / HOUR) * HOUR : new Date(anchor).setHours(10))
+  newAt(onScreen ? Math.ceil(now / HOUR) * HOUR : new Date(anchor).setHours(10), true)
 }
 
 export function Calendar() {
@@ -54,8 +55,8 @@ export function Calendar() {
       slide(n)
     },
     ahead: setAhead,
-    drop({ mode, zone, event, start, end }) {
-      if (mode !== 'create') return moveEvent(event!, { ...event!, start, end })
+    drop({ mode, zone, event, start, end }, touch) {
+      if (mode !== 'create') return moveEvent(event!, { ...event!, start, end }, touch)
       dialog.set({ type: 'event', event: { start, end, allDay: zone === 'days' } })
     },
     tapEmpty(zone, time, touch) {
@@ -79,13 +80,14 @@ export function Calendar() {
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || dialog.get() || (e.target as HTMLElement).closest('input, textarea, select')) return
-      const v = VIEWS.find(v => v.key === e.key)
+      if (e.ctrlKey || e.metaKey || e.altKey || dialog.get() || isTyping(e)) return
+      const k = letter(e)
+      const v = VIEWS.find(v => v.key === k)
       if (v) setView(v.id)
-      else if (e.key === 't') goToday()
-      else if (e.key === 'n') newEvent()
-      else if (e.key === 'ArrowLeft') turn(-1)
-      else if (e.key === 'ArrowRight') turn(1)
+      else if (k === 't') goToday()
+      else if (k === 'n') newEvent()
+      else if (k === 'ArrowLeft') turn(-1)
+      else if (k === 'ArrowRight') turn(1)
       else return
       e.preventDefault()
     }

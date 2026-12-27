@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { deleteCourse, nextHue, saveCourse } from '../data/actions'
 import type { Color, Course } from '../data/types'
+import { act } from '../data/undo'
 import { navigate } from '../lib/router'
 import { ColorPicker } from './ColorPicker'
-import { closeDialog, Dialog, toast } from './overlay'
+import { actWithUndo } from './eventActions'
+import { closeDialog, Dialog } from './overlay'
 
 export function CourseDialog({ course }: { course?: Course }) {
   const [name, setName] = useState(course?.name ?? '')
@@ -19,7 +21,8 @@ export function CourseDialog({ course }: { course?: Course }) {
     // The course code is the natural rule; swap it when the code changes.
     const c = code.trim()
     const kept = list.filter(r => r !== course?.code)
-    saveCourse({ id, name: name.trim() || c || 'Untitled course', code: c, hue, rules: [...new Set(c ? [c, ...kept] : kept)] })
+    const saved = { id, name: name.trim() || c || 'Untitled course', code: c, hue, rules: [...new Set(c ? [c, ...kept] : kept)] }
+    act(course ? 'Course changed' : 'Course added', () => saveCourse(saved))
     closeDialog()
     if (!course) navigate(`/course/${id}`)
   }
@@ -27,8 +30,7 @@ export function CourseDialog({ course }: { course?: Course }) {
   function del() {
     closeDialog()
     navigate('/courses', { replace: true })
-    deleteCourse(course!.id)
-    toast(`${course!.name} deleted`)
+    actWithUndo(`${course!.name} deleted`, () => deleteCourse(course!.id))
   }
 
   return (

@@ -2,4 +2,8 @@
 <resources>
     <color name="paper">#edf1f6</color>
     <color name="cover">#1f3a6e</color>
+    <!-- The widget: page, ink and soft as in src/styles.css. -->
+    <color name="page">#fcfdff</color>
+    <color name="ink">#1a2a47</color>
+    <color name="soft">#55647f</color>
 </resources>

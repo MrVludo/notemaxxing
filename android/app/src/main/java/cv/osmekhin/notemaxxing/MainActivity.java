@@ -18,6 +18,7 @@ public class MainActivity extends BridgeActivity {
         // The opening screen stays until the page is there, but not for long if the network is slow.
         long latest = SystemClock.uptimeMillis() + 3000;
         SplashScreen.installSplashScreen(this).setKeepOnScreenCondition(() -> !drawn && SystemClock.uptimeMillis() < latest);
+        registerPlugin(WidgetPlugin.class);
         super.onCreate(state);
         if (getBridge() == null) return; // no WebView on this phone
         getBridge().getWebView().setBackgroundColor(getColor(R.color.paper));

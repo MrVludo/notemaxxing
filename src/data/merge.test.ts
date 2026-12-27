@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { docText, findDuplicates, keepLocal, mergeBody, relink } from './merge'
-import type { CalEvent, Calendar, Course } from './types'
+import { docText, findDuplicates, keepLocal, mergeBody, relink, takeBack } from './merge'
+import type { CalEvent, Calendar, Course, Row } from './types'
 
 const row = (updatedAt: number, more = {}) => ({ id: 'x', updatedAt, ...more })
 
@@ -31,6 +31,27 @@ test('the same timetable added on two devices becomes one', () => {
   expect([...into]).toEqual([['b', 'a'], ['k2', 'k1']])
   const events = [{ id: '1', courseId: 'b', calendarId: 'k1' }, { id: '2', courseId: null, calendarId: 'k2' }, { id: '3', courseId: 'a', calendarId: 'k1' }] as CalEvent[]
   expect(relink(events, into)).toEqual([{ id: '1', courseId: 'a', calendarId: 'k1' }, { id: '2', courseId: null, calendarId: 'k1' }])
+})
+
+test('undo puts back only what was changed and has not been changed since', () => {
+  const old: Partial<CalEvent> & Row = { ...row(1), title: 'Lab', start: 10, end: 12, allDay: false, remind: [15] }
+  const moved = { ...old, updatedAt: 2, start: 20, end: 22 }
+  expect(takeBack(old, moved, moved)).toMatchObject({ start: 10, end: 12, title: 'Lab' })
+  // Renamed meanwhile: the new name stays. Made longer meanwhile: the time stays as a whole.
+  expect(takeBack(old, moved, { ...moved, title: 'Physics lab' })).toMatchObject({ start: 10, end: 12, title: 'Physics lab' })
+  expect(takeBack(old, moved, { ...moved, end: 30 })).toBeUndefined()
+  // A field that was not there before goes away again; lists are compared by what is in them.
+  expect(takeBack(old, { ...old, hidden: true }, { ...old, hidden: true })).toHaveProperty('hidden', undefined)
+  expect(takeBack(old, { ...old, remind: [60] }, { ...old, remind: [60] })).toHaveProperty('remind', [15])
+  // Added, then deleted elsewhere: there is nothing left to take back.
+  expect(takeBack(undefined, old, old)).toHaveProperty('deleted', true)
+  expect(takeBack(undefined, old, { ...old, deleted: true })).toBeUndefined()
+})
+
+test('undoing a deletion keeps what was written in the note since', () => {
+  const note = { ...row(1), eventId: 'e' as string | null, title: '', text: 'Let x' }
+  const loose = { ...note, eventId: null, title: 'Lecture' }
+  expect(takeBack(note, loose, { ...loose, text: 'Let x be real' })).toMatchObject({ eventId: 'e', title: '', text: 'Let x be real' })
 })
 
 test('text of a stored note', () => {

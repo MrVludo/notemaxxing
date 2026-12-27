@@ -14,7 +14,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
         importScripts: ['push.js'], // reminders
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/privacy/],
         // Match nothing: every file is stored with its checksum, so a wrong copy is replaced by the next version.
         dontCacheBustURLsMatching: /^$/,
       },
