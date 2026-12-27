@@ -28,7 +28,7 @@ export function Calendar() {
   const calendars = useTable('calendars')
   const events = useMemo(() => {
     const hidden = new Set(calendars.filter(c => c.hidden).map(c => c.id))
-    return all.filter(e => !e.hidden && !(e.calendarId && hidden.has(e.calendarId)))
+    return all.filter(e => !e.hidden && !(e.calendarId && hidden.has(e.calendarId))).sort((a, b) => a.start - b.start)
   }, [all, calendars])
   const courses = useTable('courses')
   const notes = useTable('notes')

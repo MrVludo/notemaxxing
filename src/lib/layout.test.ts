@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { isoWeek } from './dates'
-import { fitBars, layoutBars, layoutDay } from './layout'
+import { addDays, HOUR, isoWeek } from './dates'
+import { fitBars, layoutBars, layoutDay, startingIn } from './layout'
 
 const at = (h: number, m = 0, day = 14) => new Date(2026, 8, day, h, m).getTime()
 const day = at(0)
@@ -65,4 +65,18 @@ test('week numbers follow ISO 8601', () => {
   expect(isoWeek(new Date(2026, 11, 25).getTime())).toBe(52)
   expect(isoWeek(new Date(2027, 0, 3).getTime())).toBe(53)
   expect(isoWeek(new Date(2027, 0, 4).getTime())).toBe(1)
+})
+
+test('a day needs only what began since the day before, also when the clocks change', () => {
+  // October 2026: the 25th has 25 hours in Finland. Events every 100 minutes, up to 23 hours long.
+  const events = Array.from({ length: 400 }, (_, i) => {
+    const start = at(0, 100 * i, 10) + 30 * 24 * HOUR
+    return { start, end: start + ((i * 7) % 24) * HOUR }
+  })
+  for (let n = 0; n < 30; n++) {
+    const d = addDays(at(0, 0, 40), n)
+    expect(layoutDay(startingIn(events, addDays(d, -1), addDays(d, 1)), d)).toEqual(layoutDay(events, d))
+  }
+  expect(startingIn(events, events[3].start, events[5].start)).toEqual(events.slice(3, 5))
+  expect(startingIn([], 0, 1)).toEqual([])
 })

@@ -1,5 +1,5 @@
 import type { CalEvent, Kind } from '../data/types'
-import { addDays, atMinutes, daysBetween, MIN } from './dates'
+import { addDays, atMinutes, daysBetween, HOUR, MIN } from './dates'
 
 /*
  * When to remind of what. A reminder is a number of minutes before the start of an event.
@@ -76,9 +76,11 @@ export function reminderText({ start, allDay, due }: Pick<Reminder, 'start' | 'a
 
 /** Everything to be sent between two moments, in order. */
 export function planReminders(events: CalEvent[], hiddenCalendars: Set<string>, defaults: Defaults, from: number, to: number): Reminder[] {
+  // Clocks may change on the way, by an hour. Most events are far away, and this is cheaper than the exact moment.
+  const near = (t: number) => t >= from - 2 * HOUR && t < to + 2 * HOUR
   return events
     .filter(e => !e.hidden && !e.cancelled && !e.done && !(e.calendarId && hiddenCalendars.has(e.calendarId)))
-    .flatMap(e => [...new Set(e.remind ?? defaults[groupOf(e)])].map((m): Reminder => {
+    .flatMap(e => [...new Set(e.remind ?? defaults[groupOf(e)])].filter(m => near(e.start - m * MIN)).map((m): Reminder => {
       const at = remindAt(e, m)
       return {
         id: e.id, at, title: e.title, start: e.start, place: e.location,

@@ -168,9 +168,12 @@ section .nav-item.small { text-decoration: underline; text-underline-offset: 3px
  * The all-day row has as many lines as the fullest day (--lanes), five at most, and a free
  * one to add an event. With a mouse the free line shows only while the pointer is in the row.
  */
+/* Set for one element. If they were inherited, every swipe would work out the styles of the whole grid again. */
+@property --at { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --i { syntax: '<number>'; inherits: false; initial-value: 0; }
 @property --rest { syntax: '<length>'; inherits: true; initial-value: 27px; }
 @property --top-row { syntax: '<length>'; inherits: true; initial-value: 27px; }
-.grid:not(.month) {
+.grid:not(.month) .grid-head {
   --free: 1;
   --grow: 0;
   --rest: calc(clamp(1, var(--lanes) + var(--free), 5) * 23px + 4px);
@@ -178,8 +181,8 @@ section .nav-item.small { text-decoration: underline; text-underline-offset: 3px
   --frame: 2px solid color-mix(in oklch, var(--line), var(--ink) 35%);
 }
 @media (hover: hover) and (pointer: fine) {
-  .grid:not(.month) { --free: 0; }
-  .grid:not(.month):has(.top-row:hover) { --grow: 1; }
+  .grid:not(.month) .grid-head { --free: 0; }
+  .grid:not(.month) .grid-head:has(.top-row:hover) { --grow: 1; }
 }
 .grid-head { display: flex; border-bottom: 1px solid var(--line); }
 /* Reserve the same strip as the scrollbar below, so the columns line up. */
@@ -192,7 +195,7 @@ section .nav-item.small { text-decoration: underline; text-underline-offset: 3px
 .gutter .week-no { padding: 9px 9px 0 0; text-align: right; }
 .all-day { position: absolute; right: 0; bottom: 0; display: grid; align-content: center; width: 100%; height: var(--top-row); padding-right: 6px; border-top: var(--frame); font-size: 11.5px; line-height: 1.05; text-align: right; }
 .viewport { position: relative; flex: 1; min-width: 0; overflow: hidden; }
-.track { position: relative; left: calc(var(--at, 0) * -100% / var(--steps, 1)); height: 100%; will-change: transform; }
+.track { position: relative; left: calc(var(--at) * -100% / var(--steps, 1)); height: 100%; will-change: transform; }
 /* A page is a day, a month, or the header of all days. */
 .page { position: absolute; top: 0; left: calc(var(--i) * 100% / var(--steps, 1)); width: calc(var(--wide, 1) * 100% / var(--steps, 1)); height: 100%; }
 /* The first page of the header is in flow and gives the header its height. */
@@ -354,7 +357,7 @@ aside { display: grid; gap: 26px; align-content: start; }
   position: sticky; top: -22px; z-index: 5; display: flex; gap: 2px; margin: 0 -8px 12px; padding: 5px 0;
   overflow-x: auto; scrollbar-width: none; background: var(--paper); border-bottom: 1px solid var(--line);
 }
-.tools button { display: grid; place-items: center; min-width: 36px; height: 34px; border-radius: 5px; font-weight: 600; color: var(--soft); }
+.tools button { display: grid; place-items: center; min-width: 36px; height: 34px; border-radius: 6px; font-weight: 600; color: var(--soft); }
 .tools button:hover { background: var(--hover); }
 .tools button[aria-pressed='true'] { background: var(--press); color: var(--ink); }
 .tools button:disabled { opacity: 0.35; cursor: default; }
@@ -403,7 +406,7 @@ aside { display: grid; gap: 26px; align-content: start; }
 .dialog.anchored { width: 270px; margin: 0; }
 .dialog.anchored::backdrop { background: none; }
 .dialog.anchored .dialog-body { padding: 6px; }
-.menu header { padding: 8px 40px 9px 10px; margin-bottom: 5px; border-radius: 7px; background: var(--mark); color: var(--mark-ink); overflow-wrap: anywhere; }
+.menu header { padding: 8px 40px 9px 10px; margin-bottom: 5px; border-radius: 6px; background: var(--mark); color: var(--mark-ink); overflow-wrap: anywhere; }
 .menu header b { font-weight: 650; }
 .menu header small { color: inherit; }
 .menu .nav-item { cursor: pointer; color: var(--ink); }
@@ -426,10 +429,10 @@ aside { display: grid; gap: 26px; align-content: start; }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 legend { padding: 0; margin-bottom: 7px; font-size: 13.5px; color: var(--soft); }
 .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
-.swatch input { appearance: none; display: block; width: 32px; height: 32px; margin: 0; border-radius: 5px; background: var(--solid); cursor: pointer; }
+.swatch input { appearance: none; display: block; width: 32px; height: 32px; margin: 0; border-radius: 6px; background: var(--solid); cursor: pointer; }
 .swatch input:checked { outline: 2px solid var(--ink); outline-offset: 2px; }
 .swatch.inherit input { background: none; border: 6px solid var(--solid); }
-.swatch.mix { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border: 1.5px dashed var(--soft); border-radius: 5px; color: var(--soft); cursor: pointer; }
+.swatch.mix { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border: 1.5px dashed var(--soft); border-radius: 6px; color: var(--soft); cursor: pointer; }
 .swatch.mix:focus-within { outline: 2px solid var(--ink-fill); outline-offset: 2px; }
 .swatch.mix input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
 .menu .swatches { gap: 7px; padding: 7px 10px 9px; }
@@ -463,7 +466,7 @@ legend { padding: 0; margin-bottom: 7px; font-size: 13.5px; color: var(--soft); 
   main { border: 0; }
   .tabs { display: flex; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
   .tabs > * { flex: 1; display: grid; justify-items: center; gap: 1px; padding: 7px 0 6px; font-size: 12.5px; font-weight: 550; color: var(--soft); text-decoration: none; }
-  .tabs .count { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 3px; border: 1.8px solid currentColor; border-radius: 5px; font-size: 12px; font-weight: 700; line-height: 1; }
+  .tabs .count { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 3px; border: 1.8px solid currentColor; border-radius: 6px; font-size: 12px; font-weight: 700; line-height: 1; }
   .tab-list h2 { padding: 6px 10px 10px; }
   .tab-list a { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 44px; text-decoration: none; }
   .back { min-width: 40px; min-height: 40px; }
@@ -529,5 +532,5 @@ legend { padding: 0; margin-bottom: 7px; font-size: 13.5px; color: var(--soft); 
 @media (prefers-reduced-motion: no-preference) {
   .dialog[open] { animation: rise 0.14s ease-out; }
   @keyframes rise { from { opacity: 0; translate: 0 8px; } }
-  .grid:not(.month) { transition: --rest 0.14s ease-out, --top-row 0.14s ease-out; }
+  .grid:not(.month) .grid-head { transition: --rest 0.14s ease-out, --top-row 0.14s ease-out; }
 }

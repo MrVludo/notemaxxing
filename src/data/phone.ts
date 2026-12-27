@@ -31,7 +31,7 @@ function numberOf(text: string) {
 function plan(): LocalNotificationSchema[] {
   const now = Date.now()
   return upcoming().filter(r => r.at > now).slice(0, MOST).map(r => {
-    const body = [reminderText(r, r.at), r.place].filter(Boolean).join(' · ')
+    const body = [reminderText(r, r.at), r.place].filter(Boolean).join(', ')
     const path = `/event/${encodeURIComponent(r.id)}`
     return {
       id: numberOf(JSON.stringify([path, r.at, r.title, body])), title: r.title, body, channelId: CHANNEL,

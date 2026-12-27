@@ -2,7 +2,7 @@ import type { CSSProperties, MouseEvent } from 'react'
 import { shortTitle } from '../data/actions'
 import type { CalEvent, Course } from '../data/types'
 import { colorStyle } from '../lib/color'
-import { addDays, fmtTime } from '../lib/dates'
+import { addDays, fmtTime, HOUR } from '../lib/dates'
 import type { Bar } from '../lib/layout'
 import { dialog } from '../ui/overlay'
 
@@ -12,8 +12,9 @@ export interface Lookup {
   noted: Set<string>
 }
 
-/** Not among the hours: for whole days, deadlines, and what lasts a day or longer. */
-export const isTopRow = (e: CalEvent) => e.allDay || e.kind === 'deadline' || e.end >= addDays(e.start, 1)
+/** Not among the hours: for whole days, deadlines, and what lasts a day or longer. A day has at least 23 hours. */
+export const isTopRow = (e: CalEvent) =>
+  e.allDay || e.kind === 'deadline' || (e.end - e.start >= 23 * HOUR && e.end >= addDays(e.start, 1))
 
 export type Place = Omit<Bar<unknown>, 'item'> & {
   /** Days of the bar that are off the screen at its start and end, where the title must not be. */

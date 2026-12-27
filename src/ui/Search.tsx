@@ -1,7 +1,7 @@
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { eventColor, eventPath, noteColor, notePath, noteTitle } from '../data/actions'
 import { get, list } from '../data/store'
-import type { Color } from '../data/types'
+import type { Color, Note } from '../data/types'
 import { colorStyle } from '../lib/color'
 import { fmtRelativeDay, fmtWhen } from '../lib/dates'
 import { navigate } from '../lib/router'
@@ -13,13 +13,19 @@ interface Hit {
   title: string
   detail: string
   color?: Color
-  score: number
 }
 
-/** Every word must occur; matches in the title rank above matches in the text. */
-function score(words: string[], title: string, text = '') {
+/** A changed note is a new object, so the long texts are made lower-case only once. */
+const lowered = new WeakMap<Note, string>()
+function lower(n: Note) {
+  let text = lowered.get(n)
+  if (text === undefined) lowered.set(n, (text = n.text.toLowerCase()))
+  return text
+}
+
+/** Every word must occur; matches in the title rank above matches in the text. `text` is in lower case. */
+function score(words: string[], title: string, text: string) {
   title = title.toLowerCase()
-  text = text.toLowerCase()
   let s = 0
   for (const w of words) {
     if (title.startsWith(w)) s += 4
@@ -30,8 +36,9 @@ function score(words: string[], title: string, text = '') {
   return s / words.length
 }
 
-function snippet(text: string, words: string[]) {
-  const at = Math.max(0, text.toLowerCase().indexOf(words[0]) - 30)
+function snippet(n: Note, word = '') {
+  const { text } = n
+  const at = Math.max(0, lower(n).indexOf(word) - 30)
   return (at ? '…' : '') + text.slice(at, at + 110).replace(/\s+/g, ' ')
 }
 
@@ -42,28 +49,40 @@ function search(query: string): Hit[] {
       .filter(n => !n.eventId || n.text.trim())
       .sort((a, b) => b.updatedAt - a.updatedAt)
       .slice(0, 8)
-      .map(n => ({ key: n.id, to: notePath(n), title: noteTitle(n), detail: snippet(n.text, ['']), color: noteColor(n), score: 0 }))
+      .map(n => ({ key: n.id, to: notePath(n), title: noteTitle(n), detail: snippet(n), color: noteColor(n) }))
   }
-  const hits: Hit[] = []
+  // One letter may be in every note, so only those that will be shown are written out.
+  const found: { score: number; hit: () => Hit }[] = []
   for (const c of list('courses')) {
-    const s = score(words, c.name, c.code)
-    if (s) hits.push({ key: c.id, to: `/course/${c.id}`, title: c.name, detail: c.code, color: c.hue, score: s + 2 })
+    const s = score(words, c.name, c.code.toLowerCase())
+    if (s) found.push({ score: s + 2, hit: () => ({ key: c.id, to: `/course/${c.id}`, title: c.name, detail: c.code, color: c.hue }) })
   }
   for (const n of list('notes')) {
-    const s = n.eventId && !n.text.trim() ? 0 : score(words, noteTitle(n), n.text)
-    const date = n.eventId ? `${fmtRelativeDay(get('events', n.eventId)?.start ?? n.createdAt)}: ` : ''
-    if (s) hits.push({ key: n.id, to: notePath(n), title: noteTitle(n), detail: date + snippet(n.text, words), color: noteColor(n), score: s + 1 })
+    const s = n.eventId && !n.text.trim() ? 0 : score(words, noteTitle(n), lower(n))
+    if (!s) continue
+    found.push({
+      score: s + 1,
+      hit() {
+        const date = n.eventId ? `${fmtRelativeDay(get('events', n.eventId)?.start ?? n.createdAt)}: ` : ''
+        return { key: n.id, to: notePath(n), title: noteTitle(n), detail: date + snippet(n, words[0]), color: noteColor(n) }
+      },
+    })
   }
   // A weekly lecture shows up once, as its next occurrence.
   const now = Date.now()
   const far = (t: number) => (t >= now ? t - now : (now - t) * 1000)
-  const best = new Map<string, Hit & { far: number }>()
+  const best = new Map<string, (typeof found)[number] & { far: number }>()
   for (const e of list('events')) {
-    const s = score(words, e.title, e.location)
-    if (!s || far(e.start) >= (best.get(e.title)?.far ?? Infinity)) continue
-    best.set(e.title, { key: e.id, to: eventPath(e), title: e.title, detail: fmtWhen(e), color: eventColor(e), score: s, far: far(e.start) })
+    if (far(e.start) >= (best.get(e.title)?.far ?? Infinity)) continue
+    const s = score(words, e.title, e.location.toLowerCase())
+    if (!s) continue
+    best.set(e.title, {
+      score: s,
+      far: far(e.start),
+      hit: () => ({ key: e.id, to: eventPath(e), title: e.title, detail: fmtWhen(e), color: eventColor(e) }),
+    })
   }
-  return [...hits, ...best.values()].sort((a, b) => b.score - a.score).slice(0, 30)
+  return [...found, ...best.values()].sort((a, b) => b.score - a.score).slice(0, 30).map(f => f.hit())
 }
 
 export function Search() {

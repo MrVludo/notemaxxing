@@ -12,6 +12,9 @@ interface Props {
   inherit?: { label: string; color?: Color }
 }
 
+/** In the order of HUES. */
+const NAMES = ['Blue', 'Red', 'Green', 'Violet', 'Amber', 'Turquoise', 'Pink', 'Olive', 'Indigo', 'Orange', 'Mint', 'Plum']
+
 const isOwn = (c?: Color): c is string => typeof c === 'string'
 
 /** Ready colours, own colours already in use, and a button to mix a new one. */
@@ -26,7 +29,7 @@ export function ColorPicker({ value, onChange, inherit }: Props) {
     <fieldset className="swatches">
       <legend>Colour</legend>
       {inherit && swatch(undefined, inherit.label, inherit.color)}
-      {HUES.map((h, i) => swatch(h, `Colour ${i + 1}`))}
+      {HUES.map((h, i) => swatch(h, NAMES[i]))}
       {[...own].map(c => swatch(c, `Own colour ${c}`))}
       <MixButton value={isOwn(value) ? value : '#3f7fbf'} onChange={onChange} />
     </fieldset>

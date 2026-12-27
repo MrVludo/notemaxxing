@@ -54,3 +54,18 @@ test('a reminder says when it is, seen from the moment it comes', () => {
   expect(reminderText({ start: at('2027-01-20T00:00'), allDay: true }, at('2027-01-19T20:00'))).toBe('Tomorrow')
   expect(reminderText({ start: at('2027-01-20T00:00'), allDay: true, due: true }, at('2027-01-19T20:00'))).toBe('Due tomorrow')
 })
+
+test('nothing at the edges of the period is lost, also when the clocks change in between', () => {
+  // The clocks go forward on 28 March 2027; reminders come a day before, on the same day and in the evening before.
+  const events = Array.from({ length: 24 * 8 }, (_, i) => {
+    const start = at('2027-03-25T00:00') + i * 3_600_000
+    return event(`e${i}`, new Date(start).toISOString(), { remind: [0, 1440, 2880] })
+  })
+  const days = Array.from({ length: 8 }, (_, i) => event(`d${i}`, `2027-03-${25 + i > 31 ? 31 : 25 + i}T00:00`, { allDay: true, remind: [-540, 240, 2340] }))
+  const all = [...events, ...days]
+  const wide = planReminders(all, new Set(), DEFAULTS, 0, Infinity)
+  for (const from of [at('2027-03-27T00:00'), at('2027-03-28T00:00'), at('2027-03-29T00:00')]) {
+    const to = from + 86_400_000
+    expect(planReminders(all, new Set(), DEFAULTS, from, to)).toEqual(wide.filter(r => r.at >= from && r.at < to))
+  }
+})

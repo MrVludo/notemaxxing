@@ -16,6 +16,21 @@ interface Span {
 
 const MIN_MINUTES = 20
 
+/** Those that start between two moments, out of a list sorted by start: a day does not go through years of events. */
+export function startingIn<T extends Span>(sorted: T[], from: number, to: number): T[] {
+  const first = (t: number) => {
+    let lo = 0
+    let hi = sorted.length
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (sorted[mid].start < t) lo = mid + 1
+      else hi = mid
+    }
+    return lo
+  }
+  return sorted.slice(first(from), first(to))
+}
+
 /**
  * Side-by-side layout of one day's events. Events that overlap, directly or
  * through a chain, form a cluster; inside it each takes the first free column.

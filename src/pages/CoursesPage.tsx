@@ -32,7 +32,7 @@ export function CoursesPage() {
             <li key={c.id}>
               <Link to={`/course/${c.id}`} style={colorStyle(c.hue)}>
                 <b>{c.name}</b>
-                <span>{next ? `Next ${fmtRelativeDay(next.start)}, ${fmtTime(next.start)}` : 'No upcoming classes'}</span>
+                <span>{next ? `${fmtRelativeDay(next.start)}, ${fmtTime(next.start)}` : 'No upcoming classes'}</span>
                 {due > 0 && <span>{due === 1 ? '1 deadline' : `${due} deadlines`}</span>}
               </Link>
             </li>

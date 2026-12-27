@@ -1,7 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CalEvent } from '../data/types'
 import { addDays, atMinutes, daysBetween, fmtTime, fmtWeekday, isoWeek, minutesOf, startOfDay } from '../lib/dates'
-import { covers, layoutBars, layoutDay } from '../lib/layout'
+import { covers, layoutBars, layoutDay, startingIn } from '../lib/layout'
 import { EventChip, isTopRow, type Lookup } from './EventChip'
 import { COLUMNS, scroll, showHour, type View } from './state'
 import type { Drag } from './useGestures'
@@ -14,6 +14,7 @@ interface Props {
   start: number
   /** How many days further on a swipe will stop; what is on the way there must be ready. */
   ahead: number
+  /** Sorted by start. */
   events: CalEvent[]
   lookup: Lookup
   ghost: Drag | null
@@ -29,6 +30,7 @@ export function TimeGrid({ view, start, ahead, events, lookup, ghost }: Props) {
   const at = daysBetween(0, start) % 364
   const from = Math.min(-cols, ahead)
   const to = Math.max(2 * cols, ahead + cols)
+  const track = { '--at': at } as React.CSSProperties
   const zone = { 'data-start': start, 'data-cols': cols, 'data-rows': 1 }
   const today = useToday()
   const scroller = useRef<HTMLDivElement>(null)
@@ -40,18 +42,19 @@ export function TimeGrid({ view, start, ahead, events, lookup, ghost }: Props) {
   }, [])
 
   // The top row is as tall as the fullest of the days on the screen.
-  const top = useMemo(() => events.filter(isTopRow).sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start), [events])
+  const top = useMemo(() => events.filter(isTopRow).sort((a, b) => Number(b.allDay) - Number(a.allDay)), [events])
+  const timed = useMemo(() => events.filter(e => !isTopRow(e)), [events])
   const lanes = useMemo(() => Math.max(0, ...layoutBars(top, start, cols).map(b => b.lane + 1)), [top, start, cols])
 
   return (
-    <div className="grid" data-view={view} style={{ '--steps': cols, '--at': at, '--lanes': lanes } as React.CSSProperties}>
-      <div className="grid-head">
+    <div className="grid" data-view={view} style={{ '--steps': cols } as React.CSSProperties}>
+      <div className="grid-head" style={{ '--lanes': lanes } as React.CSSProperties}>
         <div className="gutter">
           <div className="week-no" title="Week number">{isoWeek(addDays(start, cols >> 1))}</div>
           <div className="all-day">all day</div>
         </div>
         <div className="viewport" data-current="days" {...zone}>
-          <div className="track" data-steps={cols}>
+          <div className="track" data-steps={cols} style={track}>
             <Head i={at + from} start={addDays(start, from)} days={to - from} first={-from} count={cols} events={top} lookup={lookup} today={today} />
           </div>
           {ghost?.zone === 'days' && <DaysGhost ghost={ghost} start={start} cols={cols} rows={1} />}
@@ -65,9 +68,9 @@ export function TimeGrid({ view, start, ahead, events, lookup, ghost }: Props) {
             ))}
           </div>
           <div className="viewport" data-current="time" {...zone}>
-            <div className="track" data-steps={cols}>
+            <div className="track" data-steps={cols} style={track}>
               {daysFrom(addDays(start, from), to - from).map((d, n) => (
-                <DayColumn key={d} i={at + from + n} day={d} hidden={n < -from || n >= cols - from} events={events} lookup={lookup} today={today} />
+                <DayColumn key={d} i={at + from + n} day={d} hidden={n < -from || n >= cols - from} events={timed} lookup={lookup} today={today} />
               ))}
             </div>
             {ghost?.zone === 'time' && <TimeGhost ghost={ghost} start={start} cols={cols} />}
@@ -131,13 +134,15 @@ interface DayProps {
   i: number
   day: number
   hidden: boolean
+  /** Those among the hours, sorted by start. */
   events: CalEvent[]
   lookup: Lookup
   today: number
 }
 
 const DayColumn = memo(function DayColumn({ i, day, hidden, events, lookup, today }: DayProps) {
-  const placed = useMemo(() => layoutDay(events.filter(e => !isTopRow(e)), day), [events, day])
+  // None of them lasts a whole day, so what is seen here began yesterday at the earliest.
+  const placed = useMemo(() => layoutDay(startingIn(events, addDays(day, -1), addDays(day, 1)), day), [events, day])
   return (
     <div className={day === today ? 'page day-col today' : 'page day-col'} style={{ '--i': i } as React.CSSProperties} inert={hidden} data-zone="time">
       {placed.map(p => (

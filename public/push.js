@@ -18,7 +18,7 @@ self.addEventListener('push', e => {
   const r = e.data.json()
   const test = r.id === 'test'
   e.waitUntil(self.registration.showNotification(r.title, {
-    body: test ? 'They arrive like this, even when the app is closed.' : [when(r), r.place].filter(Boolean).join(' · '),
+    body: test ? 'They arrive like this, even when the app is closed.' : [when(r), r.place].filter(Boolean).join(', '),
     tag: `${r.id} ${r.at}`, // the same one sent twice replaces itself
     icon: '/icon-192.png',
     timestamp: r.start,
